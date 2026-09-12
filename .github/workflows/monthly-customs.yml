@@ -1,0 +1,37 @@
+# Customs monthly Foreign Trade Statistics land ~5 days into the following month.
+name: Customs FTS check
+
+on:
+  schedule:
+    # 06:30 NPT on the 20th–26th of each month
+    - cron: "30 0 20-26 * *"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+  issues: write
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Check Customs publication index
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GITHUB_REPOSITORY: ${{ github.repository }}
+        run: python3 scripts/check_customs.py
+      - name: Commit index snapshot
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add data/customs-index-seen.json
+          if git diff --staged --quiet; then
+            echo "No file changes"
+            exit 0
+          fi
+          git commit -m "chore: snapshot Customs FTS index"
+          git push

@@ -21,7 +21,7 @@ Full citation list with dates and links: open the app and go to **Sources & meth
 
 ## Known limitations / honesty notes
 
-- **This is a static snapshot, not a live feed.** `data.js` reflects what was true when it was researched (12 Sep 2026). Nothing in this app polls the internet, calls an API, or refreshes itself — reopening it in a year will show the same 12 Sep 2026 numbers unless someone edits `data.js`. Nepal doesn't publish a public real-time API for any of this, so a live version would need a scraper/cron job hitting NOC's pages on a schedule (see "Keeping it current" below).
+- **NOC prices refresh daily. Notices do not.** A GitHub Action parses `noc.org.np/lpg`, `/petrol` and `/diesel` every morning and writes `data/noc-prices.js`. Notices, timeline, and province status are still human-cited research (last researched 12 Sep 2026) — the Action will open a GitHub Issue when fuel-related headlines appear, but it will not invent a notice.
 - **Per-depot cylinder stock, hour-by-hour queue length, and a province-level shortage index do not exist as public data in Nepal.** The original design mockup this was built from had invented placeholder numbers for these. This build removes them rather than inventing replacements, and says so on-screen (Bottling plants view, Provinces disclaimer, Sources & method).
 - **Petrol and diesel currently only have Overview + Depot/price-zone tabs.** No petrol/diesel-specific shortage notices were found in this research round — that itself is stated in the UI rather than silently reusing LPG's crisis narrative for a different fuel.
 - News sources disagree on Kathmandu Valley's daily LPG demand (35,000–40,000 vs. 100,000 depending on the article and date). This dashboard uses the more frequently repeated 40,000 figure and says so.
@@ -37,22 +37,16 @@ or just double-click `index.html` (everything is relative paths, no CORS-sensiti
 
 ## Deploying
 
-**GitHub Pages** (free, simplest):
-```bash
-git init
-git add .
-git commit -m "Initial commit"
-git branch -M main
-git remote add origin https://github.com/<you>/gas-dashboard.git
-git push -u origin main
-```
-Then in the repo: **Settings → Pages → Source: `main` branch, `/ (root)`**. It'll be live at `https://<you>.github.io/gas-dashboard/`.
+GitHub Pages is deployed from `main` by `.github/workflows/pages.yml`. After the first successful run the site is at `https://shadowmonarchftw-star.github.io/InfoNp/`.
 
-**Netlify / Vercel**: drag-and-drop the folder, or connect the GitHub repo — no build command needed, publish directory is the repo root.
+If the Pages environment asks for approval the first time, open the Actions tab → the failed/waiting **Deploy GitHub Pages** job → **Review deployments**.
 
 ## Updating the data
 
-Everything lives in `data.js` as plain JS objects/arrays (`PRICE`, `PETROL`, `DIESEL`, `NOTICES`, `TIMELINE`, `PROVINCES`, `BOTTLING_PLANTS`, `NOC_DEPOTS`, `SOURCES`). To refresh a figure: edit the value, update its `asOf`/`date`, and either point `sourceId`/`sourceIds` at an existing `SOURCES` entry or add a new one. No build step — save and reload.
+- **NOC prices** — automatic. `scripts/update_noc_prices.py` runs daily (`15 0 * * *` UTC ≈ 06:00 NPT) and on manual *Run workflow*. It only parses NOC HTML; it does not call an LLM.
+- **News** — `scripts/scan_news.py` scans RSS feeds and opens a GitHub Issue if something new matches fuel keywords. A person still has to cite and add a notice in `data.js`.
+- **Customs monthly FTS** — `scripts/check_customs.py` watches the publication index around the 20th–26th and opens an Issue when a new month appears. Parse HS 27111910 from the Excel; do not copy a news figure.
+- **Everything else** (notices, timeline, plants, sources) still lives in `data.js`. Edit the value, update `asOf`/`date`, keep `sourceId`.
 
 ## License
 

@@ -9,6 +9,10 @@
   provinces[].dataGap and the Sources & Method view.
 
   Retrieved: 12 Sep 2026.
+
+  Live NOC prices are generated into data/noc-prices.js by
+  scripts/update_noc_prices.py (daily GitHub Action). This file holds
+  cited research that a scraper must not overwrite.
 */
 
 // kind: "gov" = primary government data/document (a ministry, department,
@@ -50,10 +54,29 @@ const SOURCES = [
 
 const src = (id) => SOURCES.find((s) => s.id === id);
 
+// Populated by data/noc-prices.js (loaded first). Falls back only if that
+// file failed to load — the UI will then show a stale warning.
+const META = {
+  lastChecked: (typeof NOC !== "undefined" && NOC.lastChecked) || "2026-09-12",
+  lastCheckedAt: (typeof NOC !== "undefined" && NOC.lastCheckedAt) || "2026-09-12T00:00+05:45",
+  lastResearched: "2026-09-12"
+};
+
+const FUEL_STATUS = {
+  lpg: { key: "critical", color: "#DC143C", ne: "गम्भीर अभाव", en: "Critical shortage" },
+  petrol: { key: "regular", color: "#1F7A4D", ne: "अभाव रिपोर्ट छैन", en: "No shortage reports" },
+  diesel: { key: "regular", color: "#1F7A4D", ne: "अभाव रिपोर्ट छैन", en: "No shortage reports" }
+};
+
 // ---- National price & supply figures --------------------------------------
 
 const PRICE = {
-  official: { npr: 2060, kg: 14.2, asOf: "2026-09-02", sourceId: "noc-lpg" },
+  official: {
+    npr: (typeof NOC !== "undefined" ? NOC.lpg.npr : 2060),
+    kg: (typeof NOC !== "undefined" ? NOC.lpg.kg : 14.2),
+    asOf: (typeof NOC !== "undefined" ? NOC.lpg.asOf : "2026-09-02"),
+    sourceId: "noc-lpg"
+  },
   officialHalf: { npr: 1030, kg: 7.1, asOf: "2026-07-01", sourceId: "noc-lpg" },
   transportSurcharge: { npr: 105.38, resultingNpr: 2165.38, asOf: "2026-09-10", sourceId: "kp-0910" },
   marketReportedRange: { nprLow: 2500, nprHigh: 3000, asOf: "2026-09-06", sourceId: "kp-0906" }
@@ -144,18 +167,7 @@ const IMPORTS = {
 // NPR 2,060); `equivNpr` normalises that point to its full 14.2 kg
 // equivalent so the trend line reads continuously — the raw price is
 // kept in `npr` for the tooltip/label.
-const LPG_PRICE_HISTORY = [
-  { date: "2026-04-10", npr: 2010, equivNpr: 2010 },
-  { date: "2026-04-16", npr: 2010, equivNpr: 2010 },
-  { date: "2026-05-02", npr: 2160, equivNpr: 2160 },
-  { date: "2026-06-01", npr: 2160, equivNpr: 2160 },
-  { date: "2026-06-16", npr: 2160, equivNpr: 2160 },
-  { date: "2026-07-01", npr: 1030, equivNpr: 2060, halfCylinder: true },
-  { date: "2026-07-17", npr: 2060, equivNpr: 2060 },
-  { date: "2026-08-03", npr: 2060, equivNpr: 2060 },
-  { date: "2026-08-17", npr: 2060, equivNpr: 2060 },
-  { date: "2026-09-02", npr: 2060, equivNpr: 2060 }
-];
+const LPG_PRICE_HISTORY = (typeof NOC !== "undefined" ? NOC.lpg.history : []);
 const LPG_PRICE_HISTORY_SOURCE_ID = "noc-lpg";
 
 // ---- Notices ---------------------------------------------------------------
@@ -378,49 +390,8 @@ const NOC_PRICE_ZONES = [
   { key: "hills", towns: ["Kathmandu", "Pokhara", "Dipayal"] }
 ];
 
-const PETROL = {
-  current: [
-    { zone: "terai-east", nprPerLitre: 197.5 },
-    { zone: "midwest", nprPerLitre: 199.0 },
-    { zone: "hills", nprPerLitre: 200.0 }
-  ],
-  asOf: "2026-09-02",
-  history: {
-    "terai-east": [
-      { date: "2026-09-02", npr: 197.5 }, { date: "2026-08-17", npr: 197.5 }, { date: "2026-08-03", npr: 197.5 },
-      { date: "2026-07-17", npr: 194.5 }, { date: "2026-07-01", npr: 194.5 }, { date: "2026-06-16", npr: 214.5 },
-      { date: "2026-06-01", npr: 214.5 }, { date: "2026-05-02", npr: 214.5 }
-    ],
-    "hills": [
-      { date: "2026-09-02", npr: 200.0 }, { date: "2026-08-17", npr: 200.0 }, { date: "2026-08-03", npr: 200.0 },
-      { date: "2026-07-17", npr: 197.0 }, { date: "2026-07-01", npr: 197.0 }, { date: "2026-06-16", npr: 217.0 },
-      { date: "2026-06-01", npr: 217.0 }, { date: "2026-05-02", npr: 217.0 }
-    ]
-  },
-  sourceId: "noc-petrol"
-};
-
-const DIESEL = {
-  current: [
-    { zone: "terai-east", nprPerLitre: 197.5 },
-    { zone: "midwest", nprPerLitre: 199.0 },
-    { zone: "hills", nprPerLitre: 200.0 }
-  ],
-  asOf: "2026-09-02",
-  history: {
-    "terai-east": [
-      { date: "2026-09-02", npr: 197.5 }, { date: "2026-08-17", npr: 197.5 }, { date: "2026-08-03", npr: 197.5 },
-      { date: "2026-07-17", npr: 192.5 }, { date: "2026-07-01", npr: 192.5 }, { date: "2026-06-16", npr: 222.5 },
-      { date: "2026-06-01", npr: 222.5 }, { date: "2026-05-02", npr: 222.5 }
-    ],
-    "hills": [
-      { date: "2026-09-02", npr: 200.0 }, { date: "2026-08-17", npr: 200.0 }, { date: "2026-08-03", npr: 200.0 },
-      { date: "2026-07-17", npr: 195.0 }, { date: "2026-07-01", npr: 195.0 }, { date: "2026-06-16", npr: 225.0 },
-      { date: "2026-06-01", npr: 225.0 }, { date: "2026-05-02", npr: 225.0 }
-    ]
-  },
-  sourceId: "noc-diesel"
-};
+const PETROL = (typeof NOC !== "undefined" ? NOC.petrol : { current: [], asOf: "", history: {}, sourceId: "noc-petrol" });
+const DIESEL = (typeof NOC !== "undefined" ? NOC.diesel : { current: [], asOf: "", history: {}, sourceId: "noc-diesel" });
 
 // NOC's own fuel depots/terminals — real facilities, unlike the private
 // LPG bottling-plant network. Province mapping is this dashboard's own
@@ -445,10 +416,12 @@ const NOC_DEPOTS_SOURCE_ID = "noc-petrol";
 const FUEL_NOTES = {
   petrol: {
     en: "No petrol-shortage-specific reporting surfaced in this research round. The Krishnabhir highway blockage (30 Aug 2026) forced Nepal Oil Corporation to reroute petroleum deliveries generally via the Tribhuvan Highway, alongside LPG — but coverage focused on LPG and aviation fuel (120,000 L delivered for flood-relief helicopter operations), not on petrol volumes specifically.",
+    ne: "यस अनुसन्धानमा पेट्रोल-विशेष अभाव रिपोर्ट भेटिएन। ३० अगस्ट २०२६ को कृष्णभीर अवरोधपछि नेपाल आयल निगमले पेट्रोलियम ढुवानी पनि त्रिभुवन राजमार्ग हुँदै reroute गरेको थियो — तर समाचार एलपी ग्यास र हवाई इन्धन (बाढी राहत हेलिकप्टरका लागि १,२०,००० लिटर) मा केन्द्रित थियो, पेट्रोल परिमाणमा होइन।",
     sourceIds: ["ok-reroute"]
   },
   diesel: {
     en: "No diesel-shortage-specific reporting surfaced in this research round. As with petrol, deliveries share the same rerouted supply chain as LPG after the Krishnabhir blockage, but no diesel-specific volume or price disruption was reported in the sources checked.",
+    ne: "यस अनुसन्धानमा डिजेल-विशेष अभाव रिपोर्ट भेटिएन। पेट्रोलजस्तै, कृष्णभीर अवरोधपछि डिजेल ढुवानी पनि एलपी ग्यासकै वैकल्पिक मार्गमा छ, तर जाँच गरिएका स्रोतमा डिजेलको छुट्टै परिमाण वा मूल्य अवरोध उल्लेख छैन।",
     sourceIds: ["ok-reroute"]
   }
 };

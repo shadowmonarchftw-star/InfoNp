@@ -469,11 +469,12 @@
       }
     ];
 
-    const maxTonnes = Math.max(...IMPORTS.nationalMonthly.map((m) => Math.max(m.tonnes, m.priorYearTonnes || 0)));
+    const maxTonnes = Math.max(...IMPORTS.nationalMonthly.map((m) => Math.max(m.tonnes, m.priorYearTonnes || 0, m.altTonnes || 0)));
     const bars = IMPORTS.nationalMonthly.map((m) => {
       const h = Math.round((m.tonnes / maxTonnes) * 100);
       const hp = m.priorYearTonnes ? Math.round((m.priorYearTonnes / maxTonnes) * 100) : 0;
-      return { ...m, h, hp };
+      const altH = m.altTonnes ? Math.round((m.altTonnes / maxTonnes) * 100) : 0;
+      return { ...m, h, hp, altH };
     });
 
     const coveragePct = Math.round(
@@ -517,20 +518,31 @@
               return `
               <div class="bar-col">
                 <div class="bar-total">${num(Math.round(b.tonnes))} t<br><span style="opacity:.6;font-size:9.5px;">≈${num(cylinders)}</span></div>
-                <div class="bar-stack">
+                <div class="bar-stack" style="position:relative;">
+                  ${b.altH ? `<div style="position:absolute;left:-2px;right:-2px;top:${100 - b.altH}%;border-top:2px dashed #DC143C;" title="${lang() === "ne" ? "अर्को प्रतिवेदित अंक" : "Alternate reported figure"}: ${num(Math.round(b.altTonnes))} t (${src(b.altSourceId).org}, ${src(b.altSourceId).date})"></div>` : ""}
                   <div class="bar-main" style="height:${b.h}%;background:#002B72;"></div>
                   ${b.hp ? `<div style="height:${b.hp}%;background:#B9C2D6;margin-top:2px;border-radius:3px 3px 0 0;" title="Prior year: ${b.priorYearTonnes} t"></div>` : ""}
                 </div>
                 <div class="bar-month">${esc(b.period.split("(")[1] ? b.period.split("(")[1].replace(")", "") : b.period)}</div>
               </div>`;
             }).join("")}
+            <div class="bar-col">
+              <div class="bar-total" style="color:#DC143C;">?</div>
+              <div class="bar-stack" style="border:2px dashed #C3C9D6;border-radius:3px;position:relative;">
+                <div style="position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font-size:9.5px;color:#8A93A6;text-align:center;padding:4px;line-height:1.3;">${lang() === "ne" ? "अझै प्रकाशित छैन" : "Not yet published"}</div>
+              </div>
+              <div class="bar-month">Bhadra</div>
+            </div>
           </div>
-          <div class="footnote">${lang() === "ne"
-            ? "≈ चिन्ह भएको संख्या यस ड्यासबोर्डले टन ÷ १४.२ के.जी. बाट अनुमान गरेको हो — कुनै स्रोतले सिलिन्डर गणना गरेको छैन।"
-            : "The ≈ figures are this dashboard's own estimate (tonnes ÷ 14.2 kg) — no source reports monthly cylinder counts directly."}
-            ${lang() === "ne" ? "भदौ २०८३ को तथ्यांक: " : "Bhadra 2083: "}${esc(IMPORTS.bhadraNote)}
+          <div style="background:#FFF4D1;border:1px solid #EBD79A;border-radius:6px;padding:8px 10px;font-size:11.5px;color:#6A5410;line-height:1.5;">
+            ${lang() === "ne" ? "भदौ २०८३ किन खाली छ? " : "Why is Bhadra empty? "}${esc(IMPORTS.bhadraNote)}
           </div>
-          ${citeLine([...new Set(bars.map((b) => b.sourceId))])}
+          <div class="footnote">
+            ${lang() === "ne"
+              ? "≈ चिन्ह भएको संख्या यस ड्यासबोर्डले टन ÷ १४.२ के.जी. बाट अनुमान गरेको हो — कुनै स्रोतले सिलिन्डर गणना गरेको छैन। चैत, वैशाख र जेठको रातो थोप्ले रेखाले सोही महिनाका लागि अर्को समाचार लेखले दिएको फरक अंक देखाउँछ (दुवै तल उद्धृत) — असार महिनाको लागि भन्सार विभागले अझै मासिक तथ्यांक प्रकाशित गर्दैन, त्यसैले त्यो एउटै स्रोत (NOC प्रमुख कार्यकारी अधिकृतको भनाइ) बाट लिइएको हो।"
+              : "The ≈ figures are this dashboard's own estimate (tonnes ÷ 14.2 kg) — no source reports monthly cylinder counts directly. The dashed red line on Chaitra/Baisakh/Jestha marks a different figure a separate news article gave for the same month (both cited below) — a real discrepancy in the reporting, not resolved here. Ashadh has no primary customs release yet either, so it relies on that same single NOC-executive citation."}
+          </div>
+          ${citeLine([...new Set(bars.flatMap((b) => [b.sourceId, b.altSourceId]).filter(Boolean))])}
           ${citeLine(IMPORTS.bhadraNoteSourceId)}
         </div>
 

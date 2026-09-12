@@ -24,6 +24,7 @@ const SOURCES = [
   { id: "kp-0906", kind: "news", name: "“LPG crisis deepens in Kathmandu, restaurants on the brink”", org: "The Kathmandu Post", date: "2026-09-06", url: "https://kathmandupost.com/money/2026/09/06/lpg-crisis-deepens-in-kathmandu-restaurants-on-the-brink" },
   { id: "kp-0903", kind: "news", name: "“Krishnabhir collapse disrupts LPG supply to Kathmandu”", org: "The Kathmandu Post", date: "2026-09-03", url: "https://kathmandupost.com/money/2026/09/03/krishnabhir-collapse-disrupts-lpg-supply-to-kathmandu" },
   { id: "kp-0204", kind: "news", name: "“Valley short on LPG as refinery maintenance, transport delays bite”", org: "The Kathmandu Post", date: "2026-02-04", url: "https://kathmandupost.com/money/2026/02/04/valley-short-on-lpg-as-refinery-maintenance-transport-delays-bite" },
+  { id: "kp-0811", kind: "news", name: "“LPG imports are up. Why are consumers still queuing for it?” — monthly import figures quoting NOC managing director Nagendra Sah", org: "The Kathmandu Post", date: "2026-08-11", url: "https://kathmandupost.com/money/2026/08/11/lpg-imports-are-up-why-are-consumers-still-queuing-for-it" },
   { id: "ok-flood", kind: "news", name: "“Cooking gas shortage worsens as flood-hit roads disrupt supply to Kathmandu”", org: "OnlineKhabar English News", date: "2026-09-02", url: "https://english.onlinekhabar.com/gas-shortage-worse-after-flood.html" },
   { id: "ok-resign", kind: "news", name: "“Industry Minister Gauri Kumari Yadav resigns amid controversial remarks on LPG shortage”", org: "OnlineKhabar English News", date: "2026-09-10", url: "https://english.onlinekhabar.com/industry-minister-gauri-kumari-yadav-resigns-amid-controversial-remarks-on-lpg-shortage.html" },
   { id: "ok-rules", kind: "news", name: "“New rules introduced as cooking gas supply is disrupted”", org: "OnlineKhabar English News", date: "2026-09-02", url: "https://english.onlinekhabar.com/new-rules-cooking-gas-supply.html" },
@@ -78,11 +79,23 @@ const DEMAND_SUPPLY = {
 const KG_PER_CYLINDER = 14.2;
 
 const IMPORTS = {
+  // Two Kathmandu Post articles report materially different tonnage for
+  // the same three months (Chaitra/Baisakh/Jestha) — 38,800/32,056/33,842 t
+  // (10 Sep article, "sold" framing) vs. 48,327/46,503/49,816 t (11 Aug
+  // article, quoting NOC MD Nagendra Sah, "imported" framing). That's a
+  // genuine discrepancy in the reporting, not a typo either dashboard
+  // author could resolve without the underlying customs data for those
+  // months (which, per Customs' own publication index, doesn't exist —
+  // monthly HS-code releases only started with Shrawan 2083/84). Both
+  // figures are kept, side by side, rather than silently picking one.
   nationalMonthly: [
     { period: "Mid-Feb – Mid-Mar 2026 (Falgun)", tonnes: 51109, sourceId: "kp-0910" },
-    { period: "Mid-Mar – Mid-Apr 2026 (Chaitra)", tonnes: 38800, sourceId: "kp-0910" },
-    { period: "Mid-Apr – Mid-May 2026 (Baisakh)", tonnes: 32056, sourceId: "kp-0910" },
-    { period: "Mid-May – Mid-Jun 2026 (Jestha)", tonnes: 33842, sourceId: "kp-0910" },
+    { period: "Mid-Mar – Mid-Apr 2026 (Chaitra)", tonnes: 38800, sourceId: "kp-0910", altTonnes: 48327, altSourceId: "kp-0811" },
+    { period: "Mid-Apr – Mid-May 2026 (Baisakh)", tonnes: 32056, sourceId: "kp-0910", altTonnes: 46503, altSourceId: "kp-0811" },
+    { period: "Mid-May – Mid-Jun 2026 (Jestha)", tonnes: 33842, sourceId: "kp-0910", altTonnes: 49816, altSourceId: "kp-0811" },
+    // Ashadh has no primary customs release (see note above) — this is
+    // NOC's own managing director's figure, the only source found for it.
+    { period: "Mid-Jun – Mid-Jul 2026 (Ashadh)", tonnes: 47933, sourceId: "kp-0811" },
     // Primary Department of Customs figure (57,334.106 t) supersedes the
     // Kathmandu Post's secondhand 57,315 t for the same month — the two
     // are within 0.03% of each other, which is itself a useful sanity

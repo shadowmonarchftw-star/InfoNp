@@ -15,7 +15,8 @@ button { font-family: inherit; }
 /* Sidebar */
 .sidebar { background: #002B72; color: #fff; display: flex; flex-direction: column; padding: 18px 14px; gap: 22px; position: sticky; top: 0; height: 100vh; overflow-y: auto; }
 .brand { display: flex; gap: 11px; align-items: center; }
-.brand-mark { width: 26px; height: 34px; background: #DC143C; flex: none; clip-path: polygon(0 0, 100% 26%, 42% 50%, 100% 76%, 0 100%); }
+.brand-mark { width: 26px; height: 30px; flex: none; display: flex; align-items: center; }
+.brand-mark svg { display: block; }
 .brand-name { font-weight: 700; font-size: 15px; line-height: 1.15; }
 .brand-kicker { font-size: 10.5px; letter-spacing: .1em; text-transform: uppercase; color: rgba(255,255,255,.5); margin-top: 2px; }
 .side-label { font-size: 10px; letter-spacing: .14em; text-transform: uppercase; color: rgba(255,255,255,.42); padding: 0 4px 8px; }

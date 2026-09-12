@@ -9,6 +9,7 @@ from __future__ import annotations
 import json
 import re
 import ssl
+import subprocess
 import sys
 import urllib.request
 from datetime import datetime, timezone, timedelta
@@ -35,14 +36,27 @@ ZONE_RULES = (
 
 
 def fetch(url: str) -> str:
-    req = urllib.request.Request(url, headers={"User-Agent": UA})
     try:
-        with urllib.request.urlopen(req, timeout=45) as resp:
-            return resp.read().decode("utf-8", "replace")
-    except Exception:
-        ctx = ssl._create_unverified_context()
-        with urllib.request.urlopen(req, timeout=45, context=ctx) as resp:
-            return resp.read().decode("utf-8", "replace")
+        out = subprocess.check_output(
+            [
+                "curl", "-fsSL", "--retry", "3", "--retry-delay", "2",
+                "--max-time", "45", "-A", UA, url,
+            ],
+            stderr=subprocess.STDOUT,
+        )
+        return out.decode("utf-8", "replace")
+    except Exception as curl_err:
+        req = urllib.request.Request(url, headers={"User-Agent": UA})
+        try:
+            with urllib.request.urlopen(req, timeout=45) as resp:
+                return resp.read().decode("utf-8", "replace")
+        except Exception:
+            ctx = ssl._create_unverified_context()
+            try:
+                with urllib.request.urlopen(req, timeout=45, context=ctx) as resp:
+                    return resp.read().decode("utf-8", "replace")
+            except Exception as urllib_err:
+                raise SystemExit(f"failed to fetch {url}: curl={curl_err}; urllib={urllib_err}") from urllib_err
 
 
 def strip_tags(s: str) -> str:

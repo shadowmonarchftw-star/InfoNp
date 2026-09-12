@@ -25,11 +25,12 @@ jobs:
       - name: Assemble site
         run: |
           mkdir _site
-          cp index.html app.js data.js styles.css _site/
+          cp index.html app.js data.js styles.css favicon.svg _site/
           cp -r data _site/data
-          cp favicon.svg _site/ 2>/dev/null || true
           touch _site/.nojekyll
       - uses: actions/configure-pages@v5
+        with:
+          enablement: true
       - uses: actions/upload-pages-artifact@v3
         with:
           path: _site

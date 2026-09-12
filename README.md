@@ -1,53 +1,61 @@
-# Nepal Gas Dashboard
+# Fuel Info Nepal
 
-A bilingual (Nepali/English) dashboard tracking Nepal's 2026 fuel supply situation — LPG, petrol and diesel — built from cited real data, not sample figures.
+Independent bilingual (Nepali / English) dashboard for Nepal’s LPG, petrol and diesel prices and supply.
 
-**No build step, no framework, no backend.** Plain HTML/CSS/JS. Open `index.html` or serve the folder with any static file server.
+Not a government website. Every figure is cited. Live NOC prices are re-fetched daily by GitHub Actions.
 
-## Data sources (short version)
+**Site:** [shadowmonarchftw-star.github.io/InfoNp](https://shadowmonarchftw-star.github.io/InfoNp/)
 
-| What | Source | Verified |
+**No build step, no framework, no backend.** Plain HTML/CSS/JS.
+
+Maintained by [ShadowMonarch](https://github.com/shadowmonarchftw-star).
+
+## What updates automatically
+
+| Job | Schedule | What it does |
 |---|---|---|
-| LPG / petrol / diesel prices, current + history | Nepal Oil Corporation (`noc.org.np/lpg`, `/petrol`, `/diesel`) | Parsed directly from raw HTML on 12 Sep 2026 |
-| Shrawan 2083/84 LPG import volume, value, customs revenue (HS 27111910) | **Department of Customs, Government of Nepal** — official Foreign Trade Statistics Excel release (`customs.gov.np/content/1139/ftskkksss/`) | Downloaded and parsed directly with `openpyxl` on 12 Sep 2026 — 57,334.106 t, within 0.03% of the figure news reporting cited for the same month |
-| 60 LPG bottling plants + districts | Nepal L.P. Gas Industry Association (`lpgnepal.org/members`) | Parsed directly from raw HTML on 12 Sep 2026 — 60/60 entries matched byte-for-byte |
-| NOC's own 13 fuel depots | Derived from NOC's price-zone groupings | Same source as prices above |
-| Notices, timeline, minister resignation, Krishnabhir highway collapse | The Kathmandu Post, OnlineKhabar, Rising Nepal Daily, Ratopati, myRepublica, Khabarhub, Radio Nepal, Peoples' Review, The Tribune, Spotlight Nepal, Nepalnews, Bajarko Chirfar | Cross-corroborated across 3+ independent outlets for the major events; single-source for some minor figures (marked in `data.js` / the Sources & Method page) |
-| Province-level "status" (critical/watch/regular/easing) | This dashboard's own analysis (bottling-plant count + cited reporting) | **Not** an official government metric — labelled as such in the UI |
+| **Daily fuel data** | ~06:00 Nepal time, or *Run workflow* | Parses [noc.org.np](https://noc.org.np/lpg) HTML into `data/noc-prices.js` and commits if prices (or the last-checked stamp) changed. Also scans news RSS and opens a GitHub Issue for new fuel headlines — it does **not** write notices by itself. |
+| **Customs FTS check** | 20th–26th of each month | Watches the Department of Customs publication index and opens an Issue when a new monthly file appears. |
+| **Deploy GitHub Pages** | On every push to `main` | Publishes the site. |
 
-Every source in `data.js` now carries a `kind`: `gov` (a ministry/department/state enterprise's own publication), `govmedia` (a state-owned broadcaster's reporting), `assoc` (the industry association), or `news` (independent press). Breakdown as of this writing: **7 government, 3 state media, 1 industry association, 18 independent news** — visible with a colored tag next to every citation on the Sources & method page.
+Notices, timeline, and province status stay human-cited (last researched 12 Sep 2026) until someone edits `data.js`.
 
-Full citation list with dates and links: open the app and go to **Sources & method**, or read `data.js` directly — every notice/timeline/province entry carries a `sourceIds` field pointing at the `SOURCES` array.
+## Data sources (short)
 
-## Known limitations / honesty notes
+| What | Source |
+|---|---|
+| LPG / petrol / diesel prices | Nepal Oil Corporation (`noc.org.np/lpg`, `/petrol`, `/diesel`) |
+| Shrawan 2083/84 LPG import tonnage (HS 27111910) | Department of Customs, Foreign Trade Statistics |
+| 60 LPG bottling plants | Nepal L.P. Gas Industry Association (`lpgnepal.org/members`) |
+| NOC depots / price zones | Derived from NOC’s own price-zone lists |
+| Shortage events, notices, timeline | Named news outlets, each linked on **Sources & method** |
 
-- **NOC prices refresh daily. Notices do not.** A GitHub Action parses `noc.org.np/lpg`, `/petrol` and `/diesel` every morning and writes `data/noc-prices.js`. Notices, timeline, and province status are still human-cited research (last researched 12 Sep 2026) — the Action will open a GitHub Issue when fuel-related headlines appear, but it will not invent a notice.
-- **Per-depot cylinder stock, hour-by-hour queue length, and a province-level shortage index do not exist as public data in Nepal.** The original design mockup this was built from had invented placeholder numbers for these. This build removes them rather than inventing replacements, and says so on-screen (Bottling plants view, Provinces disclaimer, Sources & method).
-- **Petrol and diesel currently only have Overview + Depot/price-zone tabs.** No petrol/diesel-specific shortage notices were found in this research round — that itself is stated in the UI rather than silently reusing LPG's crisis narrative for a different fuel.
-- News sources disagree on Kathmandu Valley's daily LPG demand (35,000–40,000 vs. 100,000 depending on the article and date). This dashboard uses the more frequently repeated 40,000 figure and says so.
+Sources are tagged `gov` / `govmedia` / `assoc` / `news` in the UI. News is never labelled as an official government figure.
 
-## Running locally
+## Run locally
 
 ```bash
 python3 -m http.server 4173
-# then open http://localhost:4173
+# open http://localhost:4173
 ```
 
-or just double-click `index.html` (everything is relative paths, no CORS-sensitive fetches).
+Or double-click `index.html`.
 
-## Deploying
+## If GitHub Actions shows Failed
 
-GitHub Pages is deployed from `main` by `.github/workflows/pages.yml`. After the first successful run the site is at `https://shadowmonarchftw-star.github.io/InfoNp/`.
+1. **Repo must be public** for free GitHub Pages. Private Pages needs a paid GitHub plan.
+2. Open **Settings → Pages**. Under *Build and deployment → Source*, choose **GitHub Actions**.
+3. Open the failed **Deploy GitHub Pages** run. If it says *Waiting for review* / *Review deployments*, click **Approve**.
+4. **Actions → Deploy GitHub Pages → Run workflow** (or push to `main`) to try again.
+5. **Actions → Daily fuel data → Run workflow** to refresh prices on demand.
 
-If the Pages environment asks for approval the first time, open the Actions tab → the failed/waiting **Deploy GitHub Pages** job → **Review deployments**.
+## Honesty notes
 
-## Updating the data
-
-- **NOC prices** — automatic. `scripts/update_noc_prices.py` runs daily (`15 0 * * *` UTC ≈ 06:00 NPT) and on manual *Run workflow*. It only parses NOC HTML; it does not call an LLM.
-- **News** — `scripts/scan_news.py` scans RSS feeds and opens a GitHub Issue if something new matches fuel keywords. A person still has to cite and add a notice in `data.js`.
-- **Customs monthly FTS** — `scripts/check_customs.py` watches the publication index around the 20th–26th and opens an Issue when a new month appears. Parse HS 27111910 from the Excel; do not copy a news figure.
-- **Everything else** (notices, timeline, plants, sources) still lives in `data.js`. Edit the value, update `asOf`/`date`, keep `sourceId`.
+- Per-depot cylinder stock and a government province-level shortage index are **not published**. This site does not invent them.
+- Petrol and diesel only have Overview + Depots, because no fuel-specific shortage notices were found.
+- Valley daily demand is reported as 35,000–40,000 or 100,000 depending on the article; this dashboard uses the more frequently repeated 40,000 and says so.
+- Two Kathmandu Post articles disagree on Chaitra/Baisakh/Jestha 2026 import tonnes. Both are shown until Customs primary data replaces them.
 
 ## License
 
-Code here (`index.html`, `styles.css`, `app.js`, `data.js`'s structure) — do what you like with it. The data itself is sourced from third parties (NOC, LPGNEPAL.ORG, various news outlets) — credit them if you republish it, and note that a live NOC price page may have moved on since 12 Sep 2026.
+Code (`index.html`, `styles.css`, `app.js`, `data.js` structure) — use as you like. The data is from NOC, Customs, LPGNEPAL.ORG and named news outlets; credit them if you republish.

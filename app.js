@@ -125,7 +125,7 @@
   const REPORTS_KEY = "gasdash_local_reports_v1";
 
   const state = {
-    lang: "ne",
+    lang: "en",
     fuel: "lpg",
     view: "overview",
     cat: "all",

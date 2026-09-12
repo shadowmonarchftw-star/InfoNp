@@ -286,29 +286,65 @@
     const fuelName = FUEL_DEFS.find((f) => f.id === fuel)[lang()];
     const note = FUEL_NOTES[fuel];
 
+    // Row 1: 4 stat cards, mirroring LPG's 4-card row (3 real prices + a
+    // network-size card in the same slot LPG uses for "bottling plants").
     const zoneCards = data.current.map((z) => ({
       label: ZONE_LABEL[z.zone][lang()],
       value: npr(z.nprPerLitre) + (lang() === "ne" ? "/लि." : "/L"),
-      unit: `${s.asOf} ${data.asOf}`
+      unit: `${s.asOf} ${data.asOf}`,
+      srcId: data.sourceId, color: "#002B72"
     }));
+    const statCards = [
+      ...zoneCards,
+      {
+        label: lang() === "ne" ? "राष्ट्रिय डिपो सञ्जाल" : "Depots nationwide",
+        value: num(NOC_DEPOTS.length),
+        unit: lang() === "ne" ? "नेपाल आयल निगमको आफ्नै डिपो" : "Nepal Oil Corporation's own depots",
+        srcId: NOC_DEPOTS_SOURCE_ID, color: "#1F7A4D"
+      }
+    ];
 
+    // Row 2: price-history chart (left, spans 2) + a derived "price update
+    // cadence" hero stat (right), in the same navy-card slot LPG uses for
+    // its derived coverage estimate.
     const histKeys = Object.keys(data.history);
     const maxPrice = Math.max(...histKeys.flatMap((k) => data.history[k].map((h) => h.npr)));
+    const hillDates = data.history["hills"].map((h) => new Date(h.date + "T00:00:00Z").getTime()).sort((a, b) => a - b);
+    const gaps = hillDates.slice(1).map((t2, i) => Math.round((t2 - hillDates[i]) / 86400000));
+    const avgGap = Math.round(gaps.reduce((a, b) => a + b, 0) / gaps.length);
+    const daysSinceUpdate = Math.round((new Date("2026-09-12T00:00:00Z").getTime() - hillDates[hillDates.length - 1]) / 86400000);
+    const cadencePct = Math.min(Math.round((daysSinceUpdate / avgGap) * 100), 100);
+
+    // Row 3: depot list (left, mirrors the province summary list) + real
+    // shared-infrastructure developments (right, mirrors "latest notices").
+    const provName = (key) => (PROVINCES.find((p) => p.key === key) || {}).name || key;
+    const minZone = Math.min(...data.current.map((z) => z.nprPerLitre));
+    const maxZone = Math.max(...data.current.map((z) => z.nprPerLitre));
+    const zoneOfDepot = (dep) => {
+      const inZone = (towns) => towns.some((tn) => (dep.name + " " + dep.district).toLowerCase().includes(tn.toLowerCase().split(",")[0].split("/")[0].trim()));
+      if (inZone(NOC_PRICE_ZONES[2].towns)) return "hills";
+      if (inZone(NOC_PRICE_ZONES[1].towns)) return "midwest";
+      return "terai-east";
+    };
+    const relatedDev = [
+      { date: "2026-08-30", title: lang() === "ne" ? "कृष्णभीर राजमार्ग भत्किँदा साझा आपूर्ति मार्ग अवरुद्ध" : "Krishnabhir highway collapse disrupts the shared fuel corridor", cat: "supply", sourceIds: ["kp-0903"] },
+      { date: "2026-09-04", title: note.en, cat: "supply", sourceIds: note.sourceIds }
+    ];
 
     return `
     <div class="view">
       <div class="stat-grid">
-        ${zoneCards.map((c) => `
+        ${statCards.map((c) => `
           <div class="card stat-card">
             <div class="stat-top"><span class="stat-label">${esc(c.label)}</span></div>
-            <div class="stat-value" style="color:#002B72">${c.value}</div>
+            <div class="stat-value" style="color:${c.color}">${c.value}</div>
             <div class="stat-unit">${esc(c.unit)}</div>
-            ${citeLine(data.sourceId)}
+            ${citeLine(c.srcId)}
           </div>`).join("")}
       </div>
 
       <div class="two-col">
-        <div class="card chart-card" style="grid-column: span 2;">
+        <div class="card chart-card">
           <div class="chart-head">
             <div>
               <div class="card-title">${fuelName} ${lang() === "ne" ? "मूल्य इतिहास" : "price history"}</div>
@@ -325,7 +361,7 @@
               const hH = Math.round((h.npr / maxPrice) * 100);
               const teH = te ? Math.round((te.npr / maxPrice) * 100) : 0;
               return `<div class="bar-col">
-                <div class="bar-total">${h.npr}</div>
+                <div class="bar-total">${num(h.npr)}</div>
                 <div class="bar-stack" style="flex-direction:row;align-items:flex-end;gap:3px;">
                   <div style="flex:1;height:${hH}%;background:#002B72;border-radius:3px 3px 0 0;"></div>
                   <div style="flex:1;height:${teH}%;background:#DC143C;border-radius:3px 3px 0 0;"></div>
@@ -336,13 +372,64 @@
           </div>
           ${citeLine(data.sourceId)}
         </div>
+
+        <div class="cover-card">
+          <div class="card-title">${lang() === "ne" ? "मूल्य समीक्षा चक्र (अनुमानित)" : "Price review cadence (derived)"}</div>
+          <div class="card-sub" style="color:rgba(255,255,255,.6)">${lang() === "ne" ? "अन्तिम अद्यावधिक भएको दिन ÷ औसत अन्तराल" : "Days since last update ÷ average interval"}</div>
+          <div class="cover-big">
+            <span class="cover-num">${num(avgGap)}</span>
+          </div>
+          <div class="cover-unit" style="margin-left:-4px;">${lang() === "ne" ? "औसत दिन/अद्यावधिक" : "avg. days/update"}</div>
+          <div class="cover-track">
+            <div class="cover-fill" style="width:${cadencePct}%"></div>
+          </div>
+          <div class="cover-scale"><span>0</span><span>${lang() === "ne" ? `अहिले: ${num(daysSinceUpdate)} दिन भयो` : `now: ${num(daysSinceUpdate)}d since last update`}</span></div>
+          <p class="cover-note">${lang() === "ne"
+            ? `अप्रिल–सेप्टेम्बर २०२६ को ${num(gaps.length)} आधिकारिक मूल्य अद्यावधिकबाट गणना गरिएको — यो कुनै आधिकारिक तालिका होइन।`
+            : `Calculated from the ${num(gaps.length)} official price updates NOC published Apr–Sep 2026 — not an official schedule.`}</p>
+        </div>
       </div>
 
-      <div class="card report-pad">
-        <div class="report-title">${lang() === "ne" ? "अभाव प्रतिवेदन" : "Shortage reporting"}</div>
-        <p class="report-body">${esc(note.en)}</p>
-        ${enOnlyBadge()}
-        ${citeLine(note.sourceIds)}
+      <div class="two-col">
+        <div class="card panel">
+          <div class="panel-head">
+            <div class="card-title">${lang() === "ne" ? "डिपो एक नजरमा" : "Depots at a glance"}</div>
+            <button class="link-btn" data-action="setView" data-view="depots">${esc(s.viewAll)} →</button>
+          </div>
+          <div class="prov-list">
+            ${NOC_DEPOTS.map((d) => {
+              const zone = zoneOfDepot(d);
+              const price = data.current.find((z) => z.zone === zone).nprPerLitre;
+              const fillPct = maxZone === minZone ? 100 : Math.round(((price - minZone) / (maxZone - minZone)) * 70) + 30;
+              return `<div class="prov-row">
+                <span class="prov-name">${esc(d.name)}</span>
+                <div class="prov-track"><div class="prov-fill" style="width:${fillPct}%;background:#002B72"></div></div>
+                <span class="prov-metric" style="color:#002B72">${npr(price)}</span>
+              </div>`;
+            }).join("")}
+          </div>
+        </div>
+
+        <div class="card panel">
+          <div class="panel-head">
+            <div class="card-title">${lang() === "ne" ? "साझा पूर्वाधार घटनाक्रम" : "Shared-corridor developments"}</div>
+          </div>
+          <div>
+            ${relatedDev.map((n) => `
+              <div class="notice-mini">
+                <div class="row-top">
+                  <span class="tag" style="background:${CAT_COLOR[n.cat]}">${esc(CAT_LABELS[n.cat][lang()])}</span>
+                  <span class="date-mono">${n.date}</span>
+                </div>
+                <div class="notice-mini-title">${esc(n.title)}</div>
+                ${citeLine(n.sourceIds)}
+                ${enOnlyBadge()}
+              </div>`).join("")}
+            <div class="footnote" style="padding:8px 0 2px;">${lang() === "ne"
+              ? "यस इन्धनका लागि छुट्टै अभाव सूचना भेटिएन — माथिका दुवै घटना एलपी ग्यासले पनि प्रयोग गर्ने साझा ढुवानी मार्गसँग सम्बन्धित हुन्।"
+              : "No shortage-specific notices exist for this fuel — the two events above are about the shared haulage route LPG also uses."}</div>
+          </div>
+        </div>
       </div>
     </div>`;
   }
@@ -655,9 +742,59 @@
   // Timeline
   // ---------------------------------------------------------------------
 
+  function renderPriceLineChart(points) {
+    const W = 760, H = 220, padL = 56, padR = 20, padT = 18, padB = 34;
+    const plotW = W - padL - padR, plotH = H - padT - padB;
+    const toTime = (d) => new Date(d + "T00:00:00Z").getTime();
+    const t0 = toTime(points[0].date), t1 = toTime(points[points.length - 1].date);
+    const span = Math.max(1, t1 - t0);
+    const values = points.map((p) => p.equivNpr);
+    const minV = Math.min(...values), maxV = Math.max(...values);
+    const vPad = Math.max(20, Math.round((maxV - minV) * 0.2));
+    const yMin = minV - vPad, yMax = maxV + vPad;
+    const x = (d) => padL + ((toTime(d) - t0) / span) * plotW;
+    const y = (v) => padT + (1 - (v - yMin) / (yMax - yMin)) * plotH;
+
+    const pathD = points.map((p, i) => `${i === 0 ? "M" : "L"} ${x(p.date).toFixed(1)} ${y(p.equivNpr).toFixed(1)}`).join(" ");
+    const baseY = (padT + plotH).toFixed(1);
+    const areaD = `${pathD} L ${x(points[points.length - 1].date).toFixed(1)} ${baseY} L ${x(points[0].date).toFixed(1)} ${baseY} Z`;
+
+    const tickCount = 4;
+    const tickVals = Array.from({ length: tickCount + 1 }, (_, i) => Math.round(yMin + ((yMax - yMin) * i) / tickCount));
+
+    return `
+    <svg viewBox="0 0 ${W} ${H}" style="width:100%;height:auto;display:block;" role="img" aria-label="LPG price trend, ${points[0].date} to ${points[points.length - 1].date}">
+      ${tickVals.map((v) => `
+        <line x1="${padL}" y1="${y(v).toFixed(1)}" x2="${W - padR}" y2="${y(v).toFixed(1)}" stroke="#EDF0F6" stroke-width="1"/>
+        <text x="${padL - 8}" y="${(y(v) + 4).toFixed(1)}" text-anchor="end" font-size="10.5" font-family="'IBM Plex Mono',monospace" fill="#8A93A6">${num(v)}</text>
+      `).join("")}
+      <path d="${areaD}" fill="#002B72" fill-opacity="0.07" stroke="none"/>
+      <path d="${pathD}" fill="none" stroke="#002B72" stroke-width="2.5"/>
+      ${points.map((p) => `
+        <circle cx="${x(p.date).toFixed(1)}" cy="${y(p.equivNpr).toFixed(1)}" r="${p.halfCylinder ? 5 : 4}" fill="${p.halfCylinder ? "#DC143C" : "#002B72"}" stroke="#fff" stroke-width="1.5"/>
+        <text x="${x(p.date).toFixed(1)}" y="${(y(p.equivNpr) - 12).toFixed(1)}" text-anchor="middle" font-size="10.5" font-family="'IBM Plex Mono',monospace" fill="#4A5265">${p.halfCylinder ? num(p.npr) + "*" : num(p.npr)}</text>
+      `).join("")}
+      ${points.map((p) => `<text x="${x(p.date).toFixed(1)}" y="${H - 10}" text-anchor="middle" font-size="10" fill="#8A93A6">${p.date.slice(5)}</text>`).join("")}
+    </svg>`;
+  }
+
   function renderTimeline() {
+    const priceNote = lang() === "ne"
+      ? "* १ जुलाईको बिन्दुले ७.१ के.जी. आधा सिलिन्डरको वास्तविक मूल्य (रु १,०३०) हो — यहाँ पूर्ण-सिलिन्डर-समकक्षमा देखाइएको।"
+      : "* The 1 Jul point is the actual half-cylinder (7.1 kg) price of NPR 1,030 — plotted here at its full-cylinder equivalent.";
     return `
     <div class="view">
+      <div class="card chart-card">
+        <div class="chart-head">
+          <div>
+            <div class="card-title">${lang() === "ne" ? "एलपी ग्यास मूल्य प्रवृत्ति" : "LPG price trend"}</div>
+            <div class="card-sub">${lang() === "ne" ? "रु/१४.२ के.जी. सिलिन्डर (समकक्ष) — अप्रिल–सेप्टेम्बर २०२६, नेपाल आयल निगमको आधिकारिक तालिकाबाट" : "NPR per 14.2 kg cylinder (equivalent) — Apr–Sep 2026, from NOC's official price table"}</div>
+          </div>
+        </div>
+        ${renderPriceLineChart(LPG_PRICE_HISTORY)}
+        <div class="footnote">${esc(priceNote)}</div>
+        ${citeLine(LPG_PRICE_HISTORY_SOURCE_ID)}
+      </div>
       <div class="card timeline-card">
         <div class="tl-track">
           ${TIMELINE.map((e) => `

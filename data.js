@@ -85,6 +85,28 @@ const IMPORTS = {
   annualOfficialNote: "NOC's public import/sales table has not been updated past FY 2078/79 (2021/22) as of the last retrieval; it does not cover the 2026 shortage period."
 };
 
+// Full LPG retail price series, parsed directly from NOC's own official
+// price-history table (raw HTML, re-verified 12 Sep 2026 — same figures
+// across all three price zones, since LPG is priced uniformly nationwide
+// unlike petrol/diesel). On 1 Jul 2026 NOC was distributing half-size
+// 7.1 kg cylinders at a pro-rated price (NPR 1,030 = exactly half of
+// NPR 2,060); `equivNpr` normalises that point to its full 14.2 kg
+// equivalent so the trend line reads continuously — the raw price is
+// kept in `npr` for the tooltip/label.
+const LPG_PRICE_HISTORY = [
+  { date: "2026-04-10", npr: 2010, equivNpr: 2010 },
+  { date: "2026-04-16", npr: 2010, equivNpr: 2010 },
+  { date: "2026-05-02", npr: 2160, equivNpr: 2160 },
+  { date: "2026-06-01", npr: 2160, equivNpr: 2160 },
+  { date: "2026-06-16", npr: 2160, equivNpr: 2160 },
+  { date: "2026-07-01", npr: 1030, equivNpr: 2060, halfCylinder: true },
+  { date: "2026-07-17", npr: 2060, equivNpr: 2060 },
+  { date: "2026-08-03", npr: 2060, equivNpr: 2060 },
+  { date: "2026-08-17", npr: 2060, equivNpr: 2060 },
+  { date: "2026-09-02", npr: 2060, equivNpr: 2060 }
+];
+const LPG_PRICE_HISTORY_SOURCE_ID = "noc-lpg";
+
 // ---- Notices ---------------------------------------------------------------
 // cat: quota | price | supply | political | enforce
 

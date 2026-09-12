@@ -39,7 +39,7 @@
 
   const STR = {
     ne: {
-      siteName: "ग्यास ड्यासबोर्ड", siteKicker: "आपूर्ति निगरानी — नेपाल",
+      siteName: "इन्फो नेपाल",
       fuelLabel: "इन्धन", viewLabel: "खण्ड",
       sidebarFoot: "स्वतन्त्र सूचना पोर्टल। सरकारी निकायको आधिकारिक वेबसाइट होइन। सबै तथ्यांक उद्धृत स्रोतबाट लिइएको हो।",
       updatedLabel: "पछिल्लो अनुसन्धान", updatedAt: "१२ सेप्टेम्बर २०२६",
@@ -75,7 +75,7 @@
       asOf: "मिति", methodBadge: "गणना विधि"
     },
     en: {
-      siteName: "Gas Dashboard", siteKicker: "Nepal LPG supply monitor",
+      siteName: "Info Nepal",
       fuelLabel: "Fuel", viewLabel: "Sections",
       sidebarFoot: "Independent information portal. Not an official government website. Every figure is cited to a source below.",
       updatedLabel: "Last researched", updatedAt: "12 Sep 2026",
@@ -184,11 +184,7 @@
     return `
     <aside class="sidebar">
       <div class="brand">
-        <div class="brand-mark"></div>
-        <div>
-          <div class="brand-name">${esc(s.siteName)}</div>
-          <div class="brand-kicker">${esc(s.siteKicker)}</div>
-        </div>
+        <div class="brand-name">${esc(s.siteName)}</div>
       </div>
       <div>
         <div class="side-label">${esc(s.fuelLabel)}</div>

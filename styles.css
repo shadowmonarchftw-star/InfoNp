@@ -185,7 +185,7 @@ main { padding: 20px 22px 40px; display: flex; flex-direction: column; gap: 18px
 
 /* Sources */
 .sources-list { padding: 8px 20px; }
-.source-row { display: flex; gap: 11px; align-items: baseline; border-bottom: 1px solid #EDF0F6; padding: 12px 0; }
+.source-row { display: flex; gap: 11px; align-items: center; flex-wrap: wrap; border-bottom: 1px solid #EDF0F6; padding: 12px 0; }
 .source-row:last-child { border-bottom: 0; }
 .source-no { font-family: 'IBM Plex Mono', monospace; font-size: 11px; color: #DC143C; flex: none; }
 .source-name { font-size: 13.5px; }

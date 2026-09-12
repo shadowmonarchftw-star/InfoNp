@@ -9,10 +9,13 @@ A bilingual (Nepali/English) dashboard tracking Nepal's 2026 fuel supply situati
 | What | Source | Verified |
 |---|---|---|
 | LPG / petrol / diesel prices, current + history | Nepal Oil Corporation (`noc.org.np/lpg`, `/petrol`, `/diesel`) | Parsed directly from raw HTML on 12 Sep 2026 |
+| Shrawan 2083/84 LPG import volume, value, customs revenue (HS 27111910) | **Department of Customs, Government of Nepal** — official Foreign Trade Statistics Excel release (`customs.gov.np/content/1139/ftskkksss/`) | Downloaded and parsed directly with `openpyxl` on 12 Sep 2026 — 57,334.106 t, within 0.03% of the figure news reporting cited for the same month |
 | 60 LPG bottling plants + districts | Nepal L.P. Gas Industry Association (`lpgnepal.org/members`) | Parsed directly from raw HTML on 12 Sep 2026 — 60/60 entries matched byte-for-byte |
 | NOC's own 13 fuel depots | Derived from NOC's price-zone groupings | Same source as prices above |
 | Notices, timeline, minister resignation, Krishnabhir highway collapse | The Kathmandu Post, OnlineKhabar, Rising Nepal Daily, Ratopati, myRepublica, Khabarhub, Radio Nepal, Peoples' Review, The Tribune, Spotlight Nepal, Nepalnews, Bajarko Chirfar | Cross-corroborated across 3+ independent outlets for the major events; single-source for some minor figures (marked in `data.js` / the Sources & Method page) |
 | Province-level "status" (critical/watch/regular/easing) | This dashboard's own analysis (bottling-plant count + cited reporting) | **Not** an official government metric — labelled as such in the UI |
+
+Every source in `data.js` now carries a `kind`: `gov` (a ministry/department/state enterprise's own publication), `govmedia` (a state-owned broadcaster's reporting), `assoc` (the industry association), or `news` (independent press). Breakdown as of this writing: **7 government, 3 state media, 1 industry association, 18 independent news** — visible with a colored tag next to every citation on the Sources & method page.
 
 Full citation list with dates and links: open the app and go to **Sources & method**, or read `data.js` directly — every notice/timeline/province entry carries a `sourceIds` field pointing at the `SOURCES` array.
 

@@ -499,17 +499,26 @@
             </div>
           </div>
           <div class="bars">
-            ${bars.map((b) => `
+            ${bars.map((b) => {
+              const cylinders = Math.round((b.tonnes * 1000) / KG_PER_CYLINDER);
+              return `
               <div class="bar-col">
-                <div class="bar-total">${num(b.tonnes)} t</div>
+                <div class="bar-total">${num(Math.round(b.tonnes))} t<br><span style="opacity:.6;font-size:9.5px;">≈${num(cylinders)}</span></div>
                 <div class="bar-stack">
                   <div class="bar-main" style="height:${b.h}%;background:#002B72;"></div>
                   ${b.hp ? `<div style="height:${b.hp}%;background:#B9C2D6;margin-top:2px;border-radius:3px 3px 0 0;" title="Prior year: ${b.priorYearTonnes} t"></div>` : ""}
                 </div>
                 <div class="bar-month">${esc(b.period.split("(")[1] ? b.period.split("(")[1].replace(")", "") : b.period)}</div>
-              </div>`).join("")}
+              </div>`;
+            }).join("")}
           </div>
-          ${citeLine(IMPORTS.nationalMonthlySourceId)}
+          <div class="footnote">${lang() === "ne"
+            ? "≈ चिन्ह भएको संख्या यस ड्यासबोर्डले टन ÷ १४.२ के.जी. बाट अनुमान गरेको हो — कुनै स्रोतले सिलिन्डर गणना गरेको छैन।"
+            : "The ≈ figures are this dashboard's own estimate (tonnes ÷ 14.2 kg) — no source reports monthly cylinder counts directly."}
+            ${lang() === "ne" ? "भदौ २०८३ को तथ्यांक: " : "Bhadra 2083: "}${esc(IMPORTS.bhadraNote)}
+          </div>
+          ${citeLine([...new Set(bars.map((b) => b.sourceId))])}
+          ${citeLine(IMPORTS.bhadraNoteSourceId)}
         </div>
 
         <div class="cover-card">
@@ -518,12 +527,21 @@
           <div class="cover-big">
             <span class="cover-num">${num(coveragePct)}%</span>
           </div>
-          <div class="cover-track">
-            <div class="cover-fill" style="width:${Math.min(coveragePct, 100)}%"></div>
+          <div style="display:flex;justify-content:center;margin:8px 0;">
+            ${renderCylinderGauge(coveragePct, 76)}
           </div>
-          <div class="cover-scale"><span>0%</span><span>100% ${lang() === "ne" ? "माग" : "of demand"}</span></div>
           <p class="cover-note">${esc(s.coverNote)}</p>
         </div>
+      </div>
+
+      <div class="card report-pad">
+        <div class="report-title">${lang() === "ne" ? "आयातको तथ्य जाँच (आधिकारिक भन्सार तथ्यांक)" : "Import fact-check (primary customs data)"}</div>
+        <p class="report-body">${lang() === "ne"
+          ? `भन्सार विभागले आफैं प्रकाशित गरेको HS कोड ${IMPORTS.customsShrawanLPG.hsCode} ("${IMPORTS.customsShrawanLPG.description}") अनुसार, ${IMPORTS.customsShrawanLPG.period} मा ${num(Math.round(IMPORTS.customsShrawanLPG.kg / 1000))} टन (${num(IMPORTS.customsShrawanLPG.kg)} के.जी.) एलपी ग्यास आयात भयो — मूल्य रु ${num((IMPORTS.customsShrawanLPG.valueRsThousand / 1e6).toFixed(2))} अर्ब, भन्सार राजस्व रु ${num((IMPORTS.customsShrawanLPG.revenueRsThousand / 1e6).toFixed(2))} अर्ब। यो समाचारमा उद्धृत ५७,३१५ टनको भन्दा फरक ०.०३% मात्र छ।`
+          : `Per Department of Customs' own published data (HS code ${IMPORTS.customsShrawanLPG.hsCode}, "${IMPORTS.customsShrawanLPG.description}"), ${IMPORTS.customsShrawanLPG.period} saw ${num(Math.round(IMPORTS.customsShrawanLPG.kg / 1000))} tonnes (${num(IMPORTS.customsShrawanLPG.kg)} kg) of LPG imported — worth NPR ${(IMPORTS.customsShrawanLPG.valueRsThousand / 1e6).toFixed(2)}B, with NPR ${(IMPORTS.customsShrawanLPG.revenueRsThousand / 1e6).toFixed(2)}B collected in customs revenue. That's within 0.03% of the 57,315 t figure news reporting cited for the same month — a useful cross-check that the two agree.`}
+          ${lang() === "ne" ? ` एउटा वास्तविक (अनुमानित होइन) दैनिक सिलिन्डर संख्या पनि भेटियो: ${IMPORTS.bhadraSingleDay.date} मा ${num(IMPORTS.bhadraSingleDay.tonnes)} टन (${num(IMPORTS.bhadraSingleDay.cylinders)} सिलिन्डर बराबर) आयात भएको प्रतिवेदन छ।` : ` One real (not estimated) daily cylinder figure surfaced too: ${IMPORTS.bhadraSingleDay.date} reportedly saw ${num(IMPORTS.bhadraSingleDay.tonnes)} t imported — about ${num(IMPORTS.bhadraSingleDay.cylinders)} cylinders.`}
+        </p>
+        ${citeLine([IMPORTS.customsShrawanLPG.sourceId, IMPORTS.bhadraSingleDay.sourceId])}
       </div>
 
       <div class="two-col">
@@ -742,6 +760,30 @@
   // Timeline
   // ---------------------------------------------------------------------
 
+  function renderCylinderGauge(pct, size) {
+    const p = Math.max(0, Math.min(100, pct));
+    const W = 120, H = 210;
+    // Cylinder silhouette: valve, shoulder/cap, body — union of these three
+    // shapes is the clip region the fill rect is masked against.
+    const shapes = `
+      <rect x="50" y="4" width="20" height="16" rx="3"/>
+      <rect x="40" y="20" width="40" height="28" rx="9"/>
+      <rect x="22" y="48" width="76" height="158" rx="19"/>
+    `;
+    const fillTop = 4 + (H - 4) * (1 - p / 100);
+    const uid = "cyl" + Math.round(Math.random() * 1e9);
+    return `
+    <svg viewBox="0 0 ${W} ${H}" width="${size}" height="${Math.round(size * (H / W))}" role="img" aria-label="${p}% filled">
+      <defs><clipPath id="${uid}">${shapes}</clipPath></defs>
+      <g fill="none" stroke="rgba(255,255,255,.3)" stroke-width="3">${shapes}</g>
+      <g clip-path="url(#${uid})">
+        <rect x="0" y="${fillTop.toFixed(1)}" width="${W}" height="${H}" fill="#DC143C"/>
+        <rect x="0" y="${fillTop.toFixed(1)}" width="${W}" height="3" fill="#fff" opacity=".55"/>
+      </g>
+      <g fill="none" stroke="#fff" stroke-width="2" opacity=".4">${shapes}</g>
+    </svg>`;
+  }
+
   function renderPriceLineChart(points) {
     const W = 760, H = 220, padL = 56, padR = 20, padT = 18, padB = 34;
     const plotW = W - padL - padR, plotH = H - padT - padB;
@@ -888,8 +930,19 @@
   // Sources & method
   // ---------------------------------------------------------------------
 
+  const SOURCE_KIND_META = {
+    gov: { color: "#1F7A4D", ne: "सरकारी स्रोत", en: "Government" },
+    govmedia: { color: "#0B6E99", ne: "सरकारी सञ्चार माध्यम", en: "State media" },
+    assoc: { color: "#6B2D8C", ne: "उद्योग संघ", en: "Industry assoc." },
+    news: { color: "#6B7488", ne: "स्वतन्त्र समाचार", en: "Independent news" }
+  };
+
   function renderSources() {
     const s = t();
+    const counts = SOURCES.reduce((acc, s2) => {
+      acc[s2.kind] = (acc[s2.kind] || 0) + 1;
+      return acc;
+    }, {});
     return `
     <div class="view">
       <div class="report-grid">
@@ -900,20 +953,32 @@
             : "Every figure in this dashboard is taken from an official publication or a news report cited below, with its date and link. Where public data does not exist at the granularity the source design implied (per-depot cylinder stock, province-level queue hours), that field has been removed or explicitly marked as unavailable — nothing has been invented."}</p>
         </div>
         <div class="card report-pad">
+          <div class="report-title">${lang() === "ne" ? "स्रोतको किसिम" : "Where the primary data comes from"}</div>
+          <p class="report-body">${lang() === "ne"
+            ? "जहाँ सम्भव भयो, यो ड्यासबोर्डले सरकारी निकायको आफ्नै प्रकाशन प्रयोग गर्छ — नेपाल आयल निगमको मूल्य/आयात पृष्ठ र भन्सार विभागको वैदेशिक व्यापार तथ्याङ्क (HS कोड स्तरमा), दुवै सिधै पढेर पुष्टि गरिएको। समाचार स्रोतहरू घटनाक्रम, उद्धरण र त्यस्ता संख्याका लागि प्रयोग भएका छन् जुन कुनै सरकारी निकायले सार्वजनिक गर्दैन।"
+            : "Where possible, this dashboard uses a government body's own publication directly — Nepal Oil Corporation's price/import pages, and the Department of Customs' Foreign Trade Statistics at HS-code level, both fetched and parsed directly, not read secondhand. News sources are used for the human narrative — events, quotes, and figures no government body publishes at all."}</p>
+          <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:10px;">
+            ${Object.keys(SOURCE_KIND_META).map((k) => counts[k] ? `<span class="tag" style="background:${SOURCE_KIND_META[k].color}">${num(counts[k])} ${esc(SOURCE_KIND_META[k][lang()])}</span>` : "").join("")}
+          </div>
+        </div>
+      </div>
+      <div class="report-grid">
+        <div class="card report-pad">
           <div class="report-title">${lang() === "ne" ? "थाहा भएका सीमाहरू" : "Known limitations"}</div>
           <p class="report-body">${lang() === "ne"
-            ? "प्रदेशगत 'अवस्था' यो ड्यासबोर्डको आफ्नै विश्लेषण हो (बोतलिङ प्लान्ट गणना + उद्धृत प्रतिवेदन), सरकारी सूचकांक होइन। समाचार स्रोतहरू फरक-फरक मितिमा फरक-फरक 'दैनिक माग' अंक दिन्छन् (३५,०००–४०,००० र १००,०००); यहाँ बढी पटक दोहोरिएको ४०,००० प्रयोग गरिएको छ, मिति सहित।"
-            : "Province-level \"status\" is this dashboard's own analysis (bottling-plant counts + cited reporting), not a government index. News sources give different \"daily demand\" figures on different dates (35,000–40,000 and 100,000); this dashboard uses the more frequently repeated 40,000 figure, with its date shown wherever it appears."}</p>
+            ? "प्रदेशगत 'अवस्था' यो ड्यासबोर्डको आफ्नै विश्लेषण हो (बोतलिङ प्लान्ट गणना + उद्धृत प्रतिवेदन), सरकारी सूचकांक होइन। समाचार स्रोतहरू फरक-फरक मितिमा फरक-फरक 'दैनिक माग' अंक दिन्छन् (३५,०००–४०,००० र १००,०००); यहाँ बढी पटक दोहोरिएको ४०,००० प्रयोग गरिएको छ, मिति सहित। भदौ २०८३ को महिनागत भन्सार तथ्यांक अझै प्रकाशित भएको छैन — कारण माथि 'मासिक एलपी ग्यास आयात' कार्डमा उल्लेख छ।"
+            : "Province-level \"status\" is this dashboard's own analysis (bottling-plant counts + cited reporting), not a government index. News sources give different \"daily demand\" figures on different dates (35,000–40,000 and 100,000); this dashboard uses the more frequently repeated 40,000 figure, with its date shown wherever it appears. Bhadra 2083's monthly customs figures are not published yet — see the note on the \"Monthly LPG imports\" card."}</p>
         </div>
       </div>
       <div class="card sources-list">
         ${SOURCES.map((s2, i) => `
           <div class="source-row">
             <span class="source-no">${num(i + 1)}</span>
-            <div>
+            <div style="flex:1;min-width:0;">
               <div class="source-name"><a href="${esc(s2.url)}" target="_blank" rel="noopener">${esc(s2.name)}</a></div>
               <div class="source-org">${esc(s2.org)}${s2.date ? " · " + s2.date : ""}</div>
             </div>
+            <span class="tag" style="background:${SOURCE_KIND_META[s2.kind].color};flex:none;">${esc(SOURCE_KIND_META[s2.kind][lang()])}</span>
           </div>`).join("")}
       </div>
     </div>`;

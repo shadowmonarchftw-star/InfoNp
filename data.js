@@ -11,33 +11,40 @@
   Retrieved: 12 Sep 2026.
 */
 
+// kind: "gov" = primary government data/document (a ministry, department,
+// or state enterprise publishing its own figures) · "govmedia" = a
+// state-owned broadcaster/newspaper's own reporting (editorial, not a
+// primary data release) · "news" = independent press.
 const SOURCES = [
-  { id: "noc-lpg", name: "Nepal Oil Corporation — official LPG price list", org: "Nepal Oil Corporation (NOC)", url: "https://noc.org.np/lpg" },
-  { id: "noc-import", name: "Nepal Oil Corporation — import & sales statistics", org: "Nepal Oil Corporation (NOC)", url: "https://noc.org.np/import" },
-  { id: "noc-bottlers", name: "Nepal Oil Corporation — registered LPG bottler list", org: "Nepal Oil Corporation (NOC)", url: "https://noc.org.np/pages?id=40" },
-  { id: "lpgnepal", name: "Nepal L.P. Gas Industry Association — member bottling plants", org: "Nepal L.P. Gas Industry Association", url: "https://lpgnepal.org/members" },
-  { id: "kp-0910", name: "“Consumers struggle with declining LPG import, transport disruption”", org: "The Kathmandu Post", date: "2026-09-10", url: "https://kathmandupost.com/money/2026/09/10/consumers-struggle-with-declining-lpg-import-transport-disruption" },
-  { id: "kp-0906", name: "“LPG crisis deepens in Kathmandu, restaurants on the brink”", org: "The Kathmandu Post", date: "2026-09-06", url: "https://kathmandupost.com/money/2026/09/06/lpg-crisis-deepens-in-kathmandu-restaurants-on-the-brink" },
-  { id: "kp-0903", name: "“Krishnabhir collapse disrupts LPG supply to Kathmandu”", org: "The Kathmandu Post", date: "2026-09-03", url: "https://kathmandupost.com/money/2026/09/03/krishnabhir-collapse-disrupts-lpg-supply-to-kathmandu" },
-  { id: "kp-0204", name: "“Valley short on LPG as refinery maintenance, transport delays bite”", org: "The Kathmandu Post", date: "2026-02-04", url: "https://kathmandupost.com/money/2026/02/04/valley-short-on-lpg-as-refinery-maintenance-transport-delays-bite" },
-  { id: "ok-flood", name: "“Cooking gas shortage worsens as flood-hit roads disrupt supply to Kathmandu”", org: "OnlineKhabar English News", date: "2026-09-02", url: "https://english.onlinekhabar.com/gas-shortage-worse-after-flood.html" },
-  { id: "ok-resign", name: "“Industry Minister Gauri Kumari Yadav resigns amid controversial remarks on LPG shortage”", org: "OnlineKhabar English News", date: "2026-09-10", url: "https://english.onlinekhabar.com/industry-minister-gauri-kumari-yadav-resigns-amid-controversial-remarks-on-lpg-shortage.html" },
-  { id: "ok-rules", name: "“New rules introduced as cooking gas supply is disrupted”", org: "OnlineKhabar English News", date: "2026-09-02", url: "https://english.onlinekhabar.com/new-rules-cooking-gas-supply.html" },
-  { id: "ok-id", name: "“Government allows any-brand LPG cylinder exchange in Kathmandu, warns of action over artificial shortages”", org: "OnlineKhabar English News", date: "2026-08-15", url: "https://english.onlinekhabar.com/government-allows-any-brand-lpg-cylinder-exchange-in-kathmandu-warns-of-action-over-artificial-shortages.html" },
-  { id: "ok-87k", name: "“Over 80,000 LPG cylinders brought into Kathmandu via alternative routes”", org: "OnlineKhabar English News", date: "2026-09-06", url: "https://english.onlinekhabar.com/lpg-cylinders-brought-kathmandu.html" },
-  { id: "kpost-idback", name: "“NOC faces backlash over ID requirement for LPG buyers”", org: "The Kathmandu Post", date: "2026-08-15", url: "https://kathmandupost.com/money/2026/08/15/noc-faces-backlash-over-id-requirement-for-lpg-buyers" },
-  { id: "spotlight-imports", name: "“Nepal Oil Corporation Increased LPG Imports”", org: "New Spotlight Magazine", date: "2026-08-13", url: "https://www.spotlightnepal.com/2026/08/13/nepal-oil-corporation-increased-lpg-imports/" },
-  { id: "rising-imports", name: "“LPG imports increased from India”", org: "Rising Nepal Daily (government-owned)", date: "2026-08-13", url: "https://risingnepaldaily.com/news/84938" },
-  { id: "radio-88k", name: "“Some 88 thousand gas cylinders enter Kathmandu via alternative routes in three days”", org: "Radio Nepal Online (Public Service Broadcasting)", date: "2026-09-06", url: "https://radionepalonline.com/en/2026/09/06/435518.html" },
-  { id: "radio-price-cut", name: "“NOC Slashes Fuel Prices; LPG Cheaper by Rs 100 per Cylinder”", org: "Radio Nepal Online (Public Service Broadcasting)", date: "2026-07-01", url: "https://radionepalonline.com/en/2026/07/01/431943.html" },
-  { id: "myrepublica-full", name: "“NOC resumes selling of fully-filled LP gas from Wednesday; per cylinder costs Rs 2,060”", org: "myRepublica / Nagarik Network", date: "2026-07-15", url: "https://myrepublica.nagariknetwork.com/news/noc-resumes-selling-of-fully-filled-lp-gas-from-wednesday-per-cylinder-cost-32-37.html" },
-  { id: "bajarko-commercial", name: "“Kathmandu Hotels and Restaurants Cannot Buy LP Gas for Now Due to Supply Disruption”", org: "Bajarko Chirfar English", date: "2026-09-02", url: "https://eng.bajarkochirfar.com/2026/09/02/kathmandu-hotels-restaurants-gas-supply-stopped-krishnabhir/" },
-  { id: "peoplesreview-87k", name: "“Above 87 thousand LPG cylinders brought into Kathmandu”", org: "Peoples’ Review", date: "2026-09-06", url: "https://peoplesreview.com.np/2026/09/06/above-87-thousand-lpg-cylinders-brought-into-kathmandu/" },
-  { id: "nepalnews-simikot", name: "“LP gas shortage deepens in Simikot” (headline; full text not retrievable at research time)", org: "Nepalnews English", url: "https://english.nepalnews.com/s/nation/lp-gas-shortage-deepens-in-simikot/" },
-  { id: "tribune-resign", name: "“Nepal’s Commerce and Industry Minister resigns; third resignation from Balen Shah’s cabinet”", org: "The Tribune", date: "2026-09-10", url: "https://www.tribuneindia.com/news/balen-shah/nepals-commerce-and-industry-minister-resigns-third-resignation-from-balen-shahs-cabinet" },
-  { id: "noc-petrol", name: "Nepal Oil Corporation — official petrol (MS) price list", org: "Nepal Oil Corporation (NOC)", url: "https://noc.org.np/petrol" },
-  { id: "noc-diesel", name: "Nepal Oil Corporation — official diesel (HSD) price list", org: "Nepal Oil Corporation (NOC)", url: "https://noc.org.np/diesel" },
-  { id: "ok-reroute", name: "“Petroleum supplies to Kathmandu rerouted after Prithvi Highway blockage”", org: "OnlineKhabar English News", date: "2026-09-04", url: "https://english.onlinekhabar.com/petroleum-supply-ktm-rerouted.html" }
+  { id: "noc-lpg", kind: "gov", name: "Nepal Oil Corporation — official LPG price list", org: "Nepal Oil Corporation (NOC)", url: "https://noc.org.np/lpg" },
+  { id: "noc-import", kind: "gov", name: "Nepal Oil Corporation — import & sales statistics", org: "Nepal Oil Corporation (NOC)", url: "https://noc.org.np/import" },
+  { id: "noc-bottlers", kind: "gov", name: "Nepal Oil Corporation — registered LPG bottler list", org: "Nepal Oil Corporation (NOC)", url: "https://noc.org.np/pages?id=40" },
+  { id: "lpgnepal", kind: "assoc", name: "Nepal L.P. Gas Industry Association — member bottling plants", org: "Nepal L.P. Gas Industry Association", url: "https://lpgnepal.org/members" },
+  { id: "kp-0910", kind: "news", name: "“Consumers struggle with declining LPG import, transport disruption”", org: "The Kathmandu Post", date: "2026-09-10", url: "https://kathmandupost.com/money/2026/09/10/consumers-struggle-with-declining-lpg-import-transport-disruption" },
+  { id: "kp-0906", kind: "news", name: "“LPG crisis deepens in Kathmandu, restaurants on the brink”", org: "The Kathmandu Post", date: "2026-09-06", url: "https://kathmandupost.com/money/2026/09/06/lpg-crisis-deepens-in-kathmandu-restaurants-on-the-brink" },
+  { id: "kp-0903", kind: "news", name: "“Krishnabhir collapse disrupts LPG supply to Kathmandu”", org: "The Kathmandu Post", date: "2026-09-03", url: "https://kathmandupost.com/money/2026/09/03/krishnabhir-collapse-disrupts-lpg-supply-to-kathmandu" },
+  { id: "kp-0204", kind: "news", name: "“Valley short on LPG as refinery maintenance, transport delays bite”", org: "The Kathmandu Post", date: "2026-02-04", url: "https://kathmandupost.com/money/2026/02/04/valley-short-on-lpg-as-refinery-maintenance-transport-delays-bite" },
+  { id: "ok-flood", kind: "news", name: "“Cooking gas shortage worsens as flood-hit roads disrupt supply to Kathmandu”", org: "OnlineKhabar English News", date: "2026-09-02", url: "https://english.onlinekhabar.com/gas-shortage-worse-after-flood.html" },
+  { id: "ok-resign", kind: "news", name: "“Industry Minister Gauri Kumari Yadav resigns amid controversial remarks on LPG shortage”", org: "OnlineKhabar English News", date: "2026-09-10", url: "https://english.onlinekhabar.com/industry-minister-gauri-kumari-yadav-resigns-amid-controversial-remarks-on-lpg-shortage.html" },
+  { id: "ok-rules", kind: "news", name: "“New rules introduced as cooking gas supply is disrupted”", org: "OnlineKhabar English News", date: "2026-09-02", url: "https://english.onlinekhabar.com/new-rules-cooking-gas-supply.html" },
+  { id: "ok-id", kind: "news", name: "“Government allows any-brand LPG cylinder exchange in Kathmandu, warns of action over artificial shortages”", org: "OnlineKhabar English News", date: "2026-08-15", url: "https://english.onlinekhabar.com/government-allows-any-brand-lpg-cylinder-exchange-in-kathmandu-warns-of-action-over-artificial-shortages.html" },
+  { id: "ok-87k", kind: "news", name: "“Over 80,000 LPG cylinders brought into Kathmandu via alternative routes”", org: "OnlineKhabar English News", date: "2026-09-06", url: "https://english.onlinekhabar.com/lpg-cylinders-brought-kathmandu.html" },
+  { id: "kpost-idback", kind: "news", name: "“NOC faces backlash over ID requirement for LPG buyers”", org: "The Kathmandu Post", date: "2026-08-15", url: "https://kathmandupost.com/money/2026/08/15/noc-faces-backlash-over-id-requirement-for-lpg-buyers" },
+  { id: "spotlight-imports", kind: "news", name: "“Nepal Oil Corporation Increased LPG Imports”", org: "New Spotlight Magazine", date: "2026-08-13", url: "https://www.spotlightnepal.com/2026/08/13/nepal-oil-corporation-increased-lpg-imports/" },
+  { id: "rising-imports", kind: "govmedia", name: "“LPG imports increased from India”", org: "Rising Nepal Daily (government-owned)", date: "2026-08-13", url: "https://risingnepaldaily.com/news/84938" },
+  { id: "radio-88k", kind: "govmedia", name: "“Some 88 thousand gas cylinders enter Kathmandu via alternative routes in three days”", org: "Radio Nepal Online (Public Service Broadcasting)", date: "2026-09-06", url: "https://radionepalonline.com/en/2026/09/06/435518.html" },
+  { id: "radio-price-cut", kind: "govmedia", name: "“NOC Slashes Fuel Prices; LPG Cheaper by Rs 100 per Cylinder”", org: "Radio Nepal Online (Public Service Broadcasting)", date: "2026-07-01", url: "https://radionepalonline.com/en/2026/07/01/431943.html" },
+  { id: "myrepublica-full", kind: "news", name: "“NOC resumes selling of fully-filled LP gas from Wednesday; per cylinder costs Rs 2,060”", org: "myRepublica / Nagarik Network", date: "2026-07-15", url: "https://myrepublica.nagariknetwork.com/news/noc-resumes-selling-of-fully-filled-lp-gas-from-wednesday-per-cylinder-cost-32-37.html" },
+  { id: "bajarko-commercial", kind: "news", name: "“Kathmandu Hotels and Restaurants Cannot Buy LP Gas for Now Due to Supply Disruption”", org: "Bajarko Chirfar English", date: "2026-09-02", url: "https://eng.bajarkochirfar.com/2026/09/02/kathmandu-hotels-restaurants-gas-supply-stopped-krishnabhir/" },
+  { id: "peoplesreview-87k", kind: "news", name: "“Above 87 thousand LPG cylinders brought into Kathmandu”", org: "Peoples’ Review", date: "2026-09-06", url: "https://peoplesreview.com.np/2026/09/06/above-87-thousand-lpg-cylinders-brought-into-kathmandu/" },
+  { id: "nepalnews-simikot", kind: "news", name: "“LP gas shortage deepens in Simikot” (headline; full text not retrievable at research time)", org: "Nepalnews English", url: "https://english.nepalnews.com/s/nation/lp-gas-shortage-deepens-in-simikot/" },
+  { id: "tribune-resign", kind: "news", name: "“Nepal’s Commerce and Industry Minister resigns; third resignation from Balen Shah’s cabinet”", org: "The Tribune", date: "2026-09-10", url: "https://www.tribuneindia.com/news/balen-shah/nepals-commerce-and-industry-minister-resigns-third-resignation-from-balen-shahs-cabinet" },
+  { id: "noc-petrol", kind: "gov", name: "Nepal Oil Corporation — official petrol (MS) price list", org: "Nepal Oil Corporation (NOC)", url: "https://noc.org.np/petrol" },
+  { id: "noc-diesel", kind: "gov", name: "Nepal Oil Corporation — official diesel (HSD) price list", org: "Nepal Oil Corporation (NOC)", url: "https://noc.org.np/diesel" },
+  { id: "ok-reroute", kind: "news", name: "“Petroleum supplies to Kathmandu rerouted after Prithvi Highway blockage”", org: "OnlineKhabar English News", date: "2026-09-04", url: "https://english.onlinekhabar.com/petroleum-supply-ktm-rerouted.html" },
+  { id: "customs-fts-shrawan", kind: "gov", name: "Foreign Trade Statistics, FY 2083/84 — Shrawan (mid-Jul–mid-Aug 2026), Table 5: Imports by Commodity, HS 27111910 “Liquidified Petroleum Gas (LPG)”", org: "Department of Customs, Government of Nepal", date: "2026-08-21", url: "https://customs.gov.np/content/1139/ftskkksss/" },
+  { id: "customs-fts-category", kind: "gov", name: "Foreign Trade Statistics publication index, FY 2083/84 (checked for a Bhadra release — none published yet)", org: "Department of Customs, Government of Nepal", date: "2026-09-12", url: "https://customs.gov.np/category/foreign-trade-statistics2083-084-" },
+  { id: "sharehub-bhadra26", kind: "news", name: "“Nepal Imports 128,332 LPG Cylinders in a Single Day” (aggregating Corporate Samachar)", org: "ShareHub Nepal", date: "2026-09-11", url: "https://sharehubnepal.com/news/182145-corporatesamacharcom-nepal-imports-128332-cylinders-of-lpg-in-one-day" }
 ];
 
 const src = (id) => SOURCES.find((s) => s.id === id);
@@ -62,15 +69,46 @@ const DEMAND_SUPPLY = {
   altRouteArrivalsSourceId: "kp-0906"
 };
 
+// 1 standard cylinder = 14.2 kg. National monthly tonnes are only reported
+// as tonnes by every source found (news or customs) — cylinder counts
+// below are this dashboard's own derived conversion (tonnes*1000/14.2),
+// clearly separate from the two *reported* cylinder counts we do have
+// (nepalgunjCorridor.cylinders and bhadraSingleDay.cylinders, both quoted
+// directly from a source, not derived).
+const KG_PER_CYLINDER = 14.2;
+
 const IMPORTS = {
   nationalMonthly: [
-    { period: "Mid-Feb – Mid-Mar 2026 (Falgun)", tonnes: 51109 },
-    { period: "Mid-Mar – Mid-Apr 2026 (Chaitra)", tonnes: 38800 },
-    { period: "Mid-Apr – Mid-May 2026 (Baisakh)", tonnes: 32056 },
-    { period: "Mid-May – Mid-Jun 2026 (Jestha)", tonnes: 33842 },
-    { period: "Mid-Jul – Mid-Aug 2026 (Shrawan)", tonnes: 57315, priorYearTonnes: 44318 }
+    { period: "Mid-Feb – Mid-Mar 2026 (Falgun)", tonnes: 51109, sourceId: "kp-0910" },
+    { period: "Mid-Mar – Mid-Apr 2026 (Chaitra)", tonnes: 38800, sourceId: "kp-0910" },
+    { period: "Mid-Apr – Mid-May 2026 (Baisakh)", tonnes: 32056, sourceId: "kp-0910" },
+    { period: "Mid-May – Mid-Jun 2026 (Jestha)", tonnes: 33842, sourceId: "kp-0910" },
+    // Primary Department of Customs figure (57,334.106 t) supersedes the
+    // Kathmandu Post's secondhand 57,315 t for the same month — the two
+    // are within 0.03% of each other, which is itself a useful sanity
+    // check that the news reporting tracked the real customs data closely.
+    { period: "Mid-Jul – Mid-Aug 2026 (Shrawan)", tonnes: 57334.106, priorYearTonnes: 44318, sourceId: "customs-fts-shrawan" }
   ],
   nationalMonthlySourceId: "kp-0910",
+  // Bhadra 2083 (≈17 Aug – 16 Sep 2026) is the *current* month and has not
+  // closed yet. Department of Customs published Shrawan's report on
+  // 5 Bhadra — about 5 days after Shrawan ended — so a Bhadra report
+  // would not be expected until roughly 5 Ashwin (≈21 Sep 2026), after
+  // this dashboard's 12 Sep 2026 research cutoff. Checked the publication
+  // index directly on 12 Sep 2026: no Bhadra file exists yet.
+  bhadraNote: "No Department of Customs monthly report for Bhadra 2083 exists yet as of 12 Sep 2026 — Bhadra doesn't end until ~16 Sep, and Customs published Shrawan's figures 5 days into the following month, so a Bhadra report would be expected around 21 Sep 2026.",
+  bhadraNoteSourceId: "customs-fts-category",
+  // The one real, dated, reported cylinder figure that does fall inside
+  // Bhadra: a single day's import total, not a monthly aggregate.
+  bhadraSingleDay: {
+    date: "2026-09-11 (Bhadra 26, 2083)", tonnes: 1822.3, cylinders: 128332,
+    sourceId: "sharehub-bhadra26"
+  },
+  customsShrawanLPG: {
+    hsCode: "27111910", description: "Liquidified Petroleum Gas (LPG)",
+    kg: 57334106, valueRsThousand: 8469228.80875, revenueRsThousand: 1579533.919,
+    period: "Shrawan 2083/84 (mid-Jul–mid-Aug 2026)", sourceId: "customs-fts-shrawan"
+  },
   nepalgunjCorridor: {
     shrawanTonnes: 4980, ashadhTonnes: 3636,
     tankers: 277, cylinders: 351790,

@@ -11,8 +11,9 @@
   Retrieved: 12 Sep 2026.
 
   Live NOC prices are generated into data/noc-prices.js by
-  scripts/update_noc_prices.py (daily GitHub Action). This file holds
-  cited research that a scraper must not overwrite.
+  scripts/update_noc_prices.py (daily GitHub Action). The script reads
+  noc.org.np when it can, otherwise a checked public fallback. This file
+  holds cited research that a scraper must not overwrite.
 */
 
 // kind: "gov" = primary government data/document (a ministry, department,

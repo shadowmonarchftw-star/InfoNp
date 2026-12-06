@@ -4,12 +4,6 @@ name: Probe fuel sources
 
 on:
   workflow_dispatch:
-  # workflow_dispatch is blocked for this repo's integration token
-  # ("Resource not accessible by integration"). A push of this branch
-  # still runs the probe on a GitHub-hosted runner.
-  push:
-    branches:
-      - cursor/fuel-runner-source-7212
 
 permissions:
   contents: read

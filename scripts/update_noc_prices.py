@@ -6,12 +6,15 @@ Deterministic parse — no LLM. Used by the daily GitHub Action. Stdlib only.
 Order:
   1. Nepal Oil Corporation HTML (noc.org.np lpg / petrol / diesel). This is
      the official series and includes zone history.
-  2. If NOC is blocked (Cloudflare 403 from GitHub runners) or unreadable,
-     Hamro Patro's public depot-zone table
-     (https://www.hamropatro.com/en/fuel). That table is accepted when it
-     is recent, or when its Kathmandu petrol and diesel match the latest
-     Nepal rates on https://www.globalpetrolprices.com/Nepal/ (updated
-     weekly, reachable from datacenter IPs).
+  2. Hamro Patro's public depot-zone table
+     (https://www.hamropatro.com/en/fuel), when that host answers. GitHub
+     runners are often blocked here too.
+  3. GlobalPetrolPrices Nepal
+     (https://www.globalpetrolprices.com/Nepal/). This host answers from
+     GitHub-hosted runners. It publishes one headline pump rate per product,
+     which this script applies only to the Kathmandu / Pokhara / Dipayal
+     zone. The other two zones and LPG are left at their last good values.
+     The gap between zones is not calculated.
 
 Kerosene is on the GlobalPetrolPrices page and ATF is on NOC's retail
 bulletin, but this file's schema is only LPG, petrol, and diesel. Those
@@ -614,26 +617,104 @@ def observation_date(hamro: dict, gpp: dict | None) -> str:
     return max(dates)
 
 
-def build_fallback(today: date) -> tuple[dict, str, str]:
-    """Return (hamro quote, observation date, human reason)."""
-    hamro_html = fetch(HAMRO_URL, timeout=30)
-    hamro = parse_hamro(hamro_html)
+def _apply_hills(block: dict, price: float | int, observed: str) -> None:
+    """Update only the Kathmandu / Pokhara / Dipayal series."""
+    price = round_npr(float(price))
+    current = next(c for c in block["current"] if c["zone"] == "hills")
+    hist = block["history"]["hills"]
+    if same_price(current["nprPerLitre"], price):
+        return
+    if hist and observed < hist[0]["date"]:
+        raise PriceError(
+            f"refusing to roll hills {block.get('sourceId', 'fuel')} back "
+            f"from {hist[0]['date']} to {observed}"
+        )
+    current["nprPerLitre"] = price
+    if hist and hist[0]["date"] == observed:
+        hist[0]["npr"] = price
+    elif not hist or observed > hist[0]["date"]:
+        hist.insert(0, {"date": observed, "npr": price})
+    else:
+        raise PriceError(f"cannot insert hills price on {observed} ahead of {hist[0]['date']}")
+    if not block.get("asOf") or observed > block["asOf"]:
+        block["asOf"] = observed
+
+
+def merge_gpp_hills(existing: dict | None, gpp: dict, now: datetime) -> dict:
+    """Apply GlobalPetrolPrices' single petrol and diesel rates to hills only.
+
+    Terai and midwest prices, and LPG, stay exactly as in the previous file.
+    Their gaps are not derived from the headline rate.
+    """
+    if existing is None or not prices_sane(existing):
+        raise PriceError(
+            "GlobalPetrolPrices publishes one Nepal rate per product, not depot zones, "
+            "and there is no previous zone file to keep"
+        )
+    for fuel, key in (("gasoline", "petrol"), ("diesel", "diesel")):
+        if not _recent(gpp[fuel]["date"], now.date(), GPP_FRESH_DAYS):
+            raise PriceError(
+                f"GlobalPetrolPrices {fuel} date {gpp[fuel]['date']} is older than {GPP_FRESH_DAYS} days"
+            )
+    out = deepcopy(existing)
+    out["lastChecked"] = now.strftime("%Y-%m-%d")
+    out["lastCheckedAt"] = now.isoformat(timespec="minutes")
+    _apply_hills(out["petrol"], gpp["gasoline"]["npr"], gpp["gasoline"]["date"])
+    _apply_hills(out["diesel"], gpp["diesel"]["npr"], gpp["diesel"]["date"])
+    return out
+
+
+def build_fallback(today: date) -> tuple[dict, str | None, str, bool]:
+    """Return (quote, observation date, reason, hills_only).
+
+    hills_only is true when the quote is a GlobalPetrolPrices table and
+    observation date is unused (each product carries its own date).
+    """
+    errors: list[str] = []
+    hamro = None
+    try:
+        hamro = parse_hamro(fetch(HAMRO_URL, timeout=30))
+    except PriceError as exc:
+        errors.append(str(exc))
+        print(f"Hamro Patro unavailable: {exc}")
+
     gpp = None
-    gpp_err = None
     try:
         gpp = parse_gpp(fetch(GPP_URL, timeout=30))
     except PriceError as exc:
-        gpp_err = str(exc)
-    reason = select_fallback(hamro, gpp, today)
-    observed = observation_date(hamro, gpp)
+        errors.append(str(exc))
+        print(f"GlobalPetrolPrices unavailable: {exc}")
+
     if gpp and "kerosene" in gpp:
         print(
             f"note: GlobalPetrolPrices kerosene {gpp['kerosene']['npr']} NPR/L "
             f"on {gpp['kerosene']['date']} (not stored; schema is LPG, petrol, diesel)"
         )
-    if gpp_err and "recent on its own" in reason:
-        print(f"note: GlobalPetrolPrices not used ({gpp_err})")
-    return hamro, observed, reason
+
+    if hamro is not None:
+        try:
+            reason = select_fallback(hamro, gpp, today)
+            return hamro, observation_date(hamro, gpp), reason, False
+        except PriceError as exc:
+            errors.append(str(exc))
+            print(f"Hamro Patro quote not used: {exc}")
+
+    if gpp is not None:
+        gas_recent = _recent(gpp["gasoline"]["date"], today, GPP_FRESH_DAYS)
+        diesel_recent = _recent(gpp["diesel"]["date"], today, GPP_FRESH_DAYS)
+        if gas_recent and diesel_recent:
+            reason = (
+                "GlobalPetrolPrices Nepal headline petrol and diesel "
+                f"updated {gpp['gasoline']['date']}, applied only to the "
+                "Kathmandu/Pokhara/Dipayal zone. Other zones and LPG were not changed"
+            )
+            return gpp, None, reason, True
+        errors.append(
+            "GlobalPetrolPrices dates were missing or older than "
+            f"{GPP_FRESH_DAYS} days "
+            f"(gasoline {gpp['gasoline']['date']}, diesel {gpp['diesel']['date']})"
+        )
+    raise PriceError(" | ".join(errors) or "no reachable fuel-price source")
 
 
 def summarize(noc: dict, via: str) -> str:
@@ -696,8 +777,11 @@ def main() -> int:
         reasons.append("NOC parse failed sanity checks")
 
     try:
-        quote, observed, reason = build_fallback(now.date())
-        merged = merge_quote(load_existing(), quote, observed, now)
+        quote, observed, reason, hills_only = build_fallback(now.date())
+        if hills_only:
+            merged = merge_gpp_hills(load_existing(), quote, now)
+        else:
+            merged = merge_quote(load_existing(), quote, observed or "", now)
     except PriceError as exc:
         reasons.append(str(exc))
         return preserve_and_fail(reasons)
@@ -843,6 +927,45 @@ def self_test() -> int:
     fresh["date"] = "2026-12-01"
     fresh_reason = select_fallback(fresh, mismatch, today)
     check("recent hamro kept when cross-check lags", "differs" in fresh_reason)
+
+    gpp_only = merge_gpp_hills(existing, gpp, now)
+    check("gpp match keeps zones", gpp_only["petrol"]["current"] == existing["petrol"]["current"])
+    check("gpp match keeps diesel zones", gpp_only["diesel"]["current"] == existing["diesel"]["current"])
+    check("gpp match keeps lpg", gpp_only["lpg"] == existing["lpg"])
+    check("gpp match moves check", gpp_only["lastChecked"] == "2026-12-02")
+    check("gpp match sane", prices_sane(gpp_only))
+
+    gpp_up = deepcopy(gpp)
+    gpp_up["gasoline"] = {"date": "2026-11-30", "npr": 210}
+    gpp_up["diesel"] = {"date": "2026-11-30", "npr": 205}
+    partial = merge_gpp_hills(existing, gpp_up, now)
+    hills_petrol = next(c["nprPerLitre"] for c in partial["petrol"]["current"] if c["zone"] == "hills")
+    terai_petrol = next(c["nprPerLitre"] for c in partial["petrol"]["current"] if c["zone"] == "terai-east")
+    hills_diesel = next(c["nprPerLitre"] for c in partial["diesel"]["current"] if c["zone"] == "hills")
+    midwest_diesel = next(c["nprPerLitre"] for c in partial["diesel"]["current"] if c["zone"] == "midwest")
+    check("gpp hills petrol updated", hills_petrol == 210)
+    check("gpp terai petrol not invented", terai_petrol == 197.5)
+    check("gpp terai history not stamped", partial["petrol"]["history"]["terai-east"] == existing["petrol"]["history"]["terai-east"])
+    check("gpp hills history", partial["petrol"]["history"]["hills"][0] == {"date": "2026-11-30", "npr": 210})
+    check("gpp diesel hills updated", hills_diesel == 205)
+    check("gpp midwest diesel not invented", midwest_diesel == 199)
+    check("gpp lpg not invented", partial["lpg"] == existing["lpg"])
+    check("gpp partial sane", prices_sane(partial))
+
+    try:
+        merge_gpp_hills(None, gpp, now)
+        check("gpp without prior zones rejected", False)
+    except PriceError:
+        check("gpp without prior zones rejected", True)
+
+    stale_gpp = deepcopy(gpp)
+    stale_gpp["gasoline"] = {"date": "2026-10-01", "npr": 200}
+    stale_gpp["diesel"] = {"date": "2026-10-01", "npr": 200}
+    try:
+        merge_gpp_hills(existing, stale_gpp, now)
+        check("stale gpp rejected", False)
+    except PriceError:
+        check("stale gpp rejected", True)
 
     blocked = _looks_blocked("<html><title>Just a moment...</title> cloudflare cdn-cgi/challenge</html>")
     check("cloudflare detector", blocked)

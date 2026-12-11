@@ -1,0 +1,75 @@
+# One-shot reachability check for public fuel-price pages.
+# Dispatched by hand. Does not write data/noc-prices.js.
+name: Probe fuel sources
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  probe:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Probe public fuel pages
+        run: |
+          python3 - << 'PY'
+          import subprocess
+          urls = [
+              "https://noc.org.np/lpg",
+              "https://www.hamropatro.com/en/fuel",
+              "https://www.globalpetrolprices.com/Nepal/",
+              "https://www.globalpetrolprices.com/Nepal/gasoline_prices/",
+              "https://www.globalpetrolprices.com/Nepal/diesel_prices/",
+              "https://www.globalpetrolprices.com/Nepal/lpg_prices/",
+              "https://www.globalpetrolprices.com/Nepal/kerosene_prices/",
+              "https://kathmandupost.com/rss",
+              "https://english.onlinekhabar.com/feed",
+              "https://risingnepaldaily.com/rss",
+              "https://english.pardafas.com/feed/",
+              "https://nepalnews.com/feed/",
+              "https://english.nepalnews.com/feed/",
+              "https://thehimalayantimes.com/",
+              "https://ekantipur.com/",
+              "https://www.onlinekhabar.com/",
+              "https://www.sharesansar.com/",
+              "https://radionepalonline.com/en/",
+              "https://www.numbeo.com/gas-prices/in/Kathmandu",
+              "https://tradingeconomics.com/nepal/gasoline-prices",
+              "https://news.google.com/rss/search?q=Nepal+Oil+Corporation+petrol&hl=en&gl=NP&ceid=NP:en",
+          ]
+          uas = [
+              ("project", "FuelInfoNepal/1.0 (+https://github.com/shadowmonarchftw-star/InfoNp)"),
+              ("browser", "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36"),
+          ]
+          for url in urls:
+              for label, ua in uas:
+                  proc = subprocess.run(
+                      [
+                          "curl", "-sS", "-L", "--max-time", "25",
+                          "-A", ua,
+                          "-o", "/tmp/probe-body",
+                          "-w", "%{http_code} %{size_download}",
+                          url,
+                      ],
+                      capture_output=True, text=True,
+                  )
+                  meta = (proc.stdout or "").strip() or "curl-fail"
+                  err = (proc.stderr or "").strip().splitlines()
+                  err_bit = err[-1][:160] if err else ""
+                  snippet = ""
+                  try:
+                      body = open("/tmp/probe-body", "rb").read(800)
+                      text = body.decode("utf-8", "replace").replace("\n", " ")
+                      low = text.lower()
+                      if "just a moment" in low or "cdn-cgi" in low:
+                          snippet = "challenge-page"
+                      elif "gasoline" in low or "diesel" in low or "petrol" in low or "npr" in low:
+                          snippet = "price-words"
+                      else:
+                          snippet = text[:80]
+                  except OSError:
+                      snippet = ""
+                  print(f"{label}\t{meta}\t{snippet}\t{err_bit}\t{url}")
+          PY

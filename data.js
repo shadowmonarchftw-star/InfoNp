@@ -12,8 +12,9 @@
 
   Live NOC prices are generated into data/noc-prices.js by
   scripts/update_noc_prices.py (daily GitHub Action). The script reads
-  noc.org.np when it can, otherwise a checked public fallback. This file
-  holds cited research that a scraper must not overwrite.
+  noc.org.np, then Hamro Patro, then GlobalPetrolPrices for the
+  Kathmandu-zone petrol and diesel rate only. This file holds cited
+  research that a scraper must not overwrite.
 */
 
 // kind: "gov" = primary government data/document (a ministry, department,

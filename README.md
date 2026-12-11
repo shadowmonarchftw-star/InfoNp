@@ -14,7 +14,7 @@ Maintained by [ShadowMonarch](https://github.com/shadowmonarchftw-star).
 
 | Job | Schedule | What it does |
 |---|---|---|
-| **Daily fuel data** | ~06:00 Nepal time, or *Run workflow* | Writes `data/noc-prices.js` and commits if prices (or the last-checked stamp) changed. Reads [noc.org.np](https://noc.org.np/lpg) when the runner can reach it. If Cloudflare blocks that site, it uses [Hamro Patro's depot-zone table](https://www.hamropatro.com/en/fuel) when the table is recent, or when its Kathmandu petrol and diesel match the latest Nepal rates on [GlobalPetrolPrices](https://www.globalpetrolprices.com/Nepal/). If every source fails, the previous file is kept and the job fails. Also scans news RSS and opens a GitHub Issue for new fuel headlines — it does **not** write notices by itself. |
+| **Daily fuel data** | ~06:00 Nepal time, or *Run workflow* | Writes `data/noc-prices.js` and commits if prices (or the last-checked stamp) changed. Reads [noc.org.np](https://noc.org.np/lpg) when the runner can reach it, then [Hamro Patro's depot-zone table](https://www.hamropatro.com/en/fuel). If both are blocked, [GlobalPetrolPrices Nepal](https://www.globalpetrolprices.com/Nepal/) supplies the headline petrol and diesel rate for the Kathmandu/Pokhara/Dipayal zone only. Other zones and LPG stay at their last good values. If every source fails, the previous file is kept and the job fails. Also scans news RSS and opens a GitHub Issue for new fuel headlines — it does **not** write notices by itself. |
 | **Customs FTS check** | 20th–26th of each month | Watches the Department of Customs publication index and opens an Issue when a new monthly file appears. |
 | **Deploy GitHub Pages** | On every push to `main` | Publishes the site. |
 
@@ -24,7 +24,7 @@ Notices, timeline, and province status stay human-cited (last researched 12 Sep 
 
 | What | Source |
 |---|---|
-| LPG / petrol / diesel prices | Nepal Oil Corporation (`noc.org.np/lpg`, `/petrol`, `/diesel`) when reachable. Fallback: Hamro Patro depot zones, accepted on their own when recent, or when Kathmandu petrol and diesel match [GlobalPetrolPrices Nepal](https://www.globalpetrolprices.com/Nepal/). The published file is still LPG, petrol, and diesel by the three NOC zones. |
+| LPG / petrol / diesel prices | Nepal Oil Corporation (`noc.org.np/lpg`, `/petrol`, `/diesel`) when reachable. Next, Hamro Patro's three depot zones. If those hosts block the runner, [GlobalPetrolPrices Nepal](https://www.globalpetrolprices.com/Nepal/) updates only the Kathmandu/Pokhara/Dipayal petrol and diesel rates. Terai, Surkhet/Dang, and LPG are not guessed. |
 | Shrawan 2083/84 LPG import tonnage (HS 27111910) | Department of Customs, Foreign Trade Statistics |
 | 60 LPG bottling plants | Nepal L.P. Gas Industry Association (`lpgnepal.org/members`) |
 | NOC depots / price zones | Derived from NOC’s own price-zone lists |

@@ -1,8 +1,8 @@
 # Daily fuel-price refresh + optional news-scan issue.
-# Reads noc.org.np when the runner can. If Cloudflare blocks it, uses
-# Hamro Patro's depot-zone table when that table is recent or when its
-# Kathmandu petrol and diesel match GlobalPetrolPrices. If every source
-# fails, data/noc-prices.js is left untouched and this job fails.
+# Reads noc.org.np when the runner can, then Hamro Patro's zone table.
+# If both are blocked, GlobalPetrolPrices' Nepal headline petrol and diesel
+# update only the Kathmandu/Pokhara/Dipayal zone. Other zones are not guessed.
+# If every source fails, data/noc-prices.js is left untouched and this job fails.
 # Free on a public repo. No LLM / Grok API key.
 name: Daily fuel data
 

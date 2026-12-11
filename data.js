@@ -64,10 +64,12 @@ const META = {
   lastResearched: "2026-09-12"
 };
 
+// Live label is data/fuel-status.js, rewritten by the daily news scan.
+// These values show only if that file failed to load.
 const FUEL_STATUS = {
-  lpg: { key: "critical", color: "#DC143C", ne: "गम्भीर अभाव", en: "Critical shortage" },
-  petrol: { key: "regular", color: "#1F7A4D", ne: "अभाव रिपोर्ट छैन", en: "No shortage reports" },
-  diesel: { key: "regular", color: "#1F7A4D", ne: "अभाव रिपोर्ट छैन", en: "No shortage reports" }
+  lpg: { key: "regular", color: "#1F7A4D", ne: "अभाव रिपोर्ट छैन", en: "No current shortage reports" },
+  petrol: { key: "regular", color: "#1F7A4D", ne: "अभाव रिपोर्ट छैन", en: "No current shortage reports" },
+  diesel: { key: "regular", color: "#1F7A4D", ne: "अभाव रिपोर्ट छैन", en: "No current shortage reports" }
 };
 
 // ---- National price & supply figures --------------------------------------

@@ -61,6 +61,8 @@ const src = (id) => SOURCES.find((s) => s.id === id);
 const META = {
   lastChecked: (typeof NOC !== "undefined" && NOC.lastChecked) || "2026-09-12",
   lastCheckedAt: (typeof NOC !== "undefined" && NOC.lastCheckedAt) || "2026-09-12T00:00+05:45",
+  // Hand-written notices, timeline, and province notes. Not shown in the
+  // header; prices and the shortage pill update on their own.
   lastResearched: "2026-09-12"
 };
 

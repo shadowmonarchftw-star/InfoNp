@@ -54,7 +54,7 @@
       fuelLabel: "इन्धन", viewLabel: "खण्ड",
       sidebarFoot: "स्वतन्त्र सूचना पोर्टल। सरकारी निकायको आधिकारिक वेबसाइट होइन। सबै तथ्यांक उद्धृत स्रोतबाट लिइएको हो।",
       updatedLabel: "NOC मूल्य जाँच",
-      researchedLabel: "अनुसन्धान",
+      visitorsLabel: "आगन्तुक",
       menuOpen: "मेनु", menuClose: "बन्द",
       staleBanner: "NOC मूल्य ३६ घण्टाभन्दा पुरानो जाँच हो — दैनिक GitHub Action चलेको छैन वा असफल भएको हुनसक्छ।",
       viewAll: "सबै हेर्नुहोस्", readSource: "मूल स्रोत",
@@ -92,7 +92,7 @@
       fuelLabel: "Fuel", viewLabel: "Sections",
       sidebarFoot: "Independent information portal. Not an official government website. Every figure is cited to a source below.",
       updatedLabel: "NOC prices checked",
-      researchedLabel: "Research",
+      visitorsLabel: "Visitors",
       menuOpen: "Menu", menuClose: "Close",
       staleBanner: "NOC prices were last checked more than 36 hours ago — the daily GitHub Action may have missed a run.",
       viewAll: "View all", readSource: "Source",
@@ -144,8 +144,31 @@
     cat: "all",
     prov: "bagmati",
     query: "",
-    navOpen: false
+    navOpen: false,
+    visitors: null
   };
+
+  const VISITOR_KEY = "nepal-fuel-price.success-maharjan.com.np_visitors";
+  const VISITOR_MARK = "infonp-visitor-recorded";
+
+  function loadVisitors() {
+    let recorded = false;
+    try { recorded = localStorage.getItem(VISITOR_MARK) === "1"; }
+    catch (e) { recorded = false; }
+    const op = recorded ? "get" : "hit";
+    fetch("https://countapi.mileshilliard.com/api/v1/" + op + "/" + encodeURIComponent(VISITOR_KEY))
+      .then((res) => res.ok ? res.json() : Promise.reject(new Error("count")))
+      .then((data) => {
+        const n = Number(data.value);
+        if (!Number.isFinite(n) || n < 0) return;
+        if (!recorded) {
+          try { localStorage.setItem(VISITOR_MARK, "1"); } catch (e) { /* private mode */ }
+        }
+        state.visitors = n;
+        render();
+      })
+      .catch(() => { /* leave the count blank rather than show a made-up number */ });
+  }
 
   function lang() { return state.lang; }
   function t() { return STR[lang()]; }
@@ -311,7 +334,9 @@
     const [title, sub] = currentViewMeta();
     const st = FUEL_STATUS[state.fuel] || FUEL_STATUS.lpg;
     const checked = fmtDay(META.lastChecked);
-    const researched = fmtDay(META.lastResearched);
+    const visitors = state.visitors == null ? "" : `
+          <div class="updated-label" style="margin-top:4px;">${esc(s.visitorsLabel)}</div>
+          ${esc(num(state.visitors))}`;
     return `
     <header class="topbar">
       <button class="menu-btn" data-action="toggleNav" aria-label="${esc(s.menuOpen)}">
@@ -328,8 +353,7 @@
         <div class="updated">
           <div class="updated-label">${esc(s.updatedLabel)}</div>
           ${esc(checked)}
-          <div class="updated-label" style="margin-top:4px;">${esc(s.researchedLabel)}</div>
-          ${esc(researched)}
+          ${visitors}
         </div>
         <div class="lang-toggle">
           <button class="${lang() === "ne" ? "on" : ""}" data-action="setLang" data-lang="ne">नेपाली</button>
@@ -1077,5 +1101,6 @@
     root.addEventListener("click", onClick);
     window.addEventListener("hashchange", () => { applyHash(); render(); });
     render();
+    loadVisitors();
   });
 })();
